@@ -118,7 +118,7 @@ const LINKS = [
   { id: "flavours", label: "Flavours" },
   { id: "shop", label: "Shop" },
   { id: "combos", label: "Combos" },
-  { id: "contact", label: "Contact" },
+  { id: "reviews", label: "Reviews" },
 ];
 
 export function Menu() {

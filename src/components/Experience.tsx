@@ -16,6 +16,7 @@ import Flavours from "./Flavours";
 import Shop from "./Shop";
 import Combos from "./Combos";
 import Footer from "./Footer";
+import Testimonials from "./Testimonials";
 import FruitLayer from "./FruitLayer";
 
 const Scene = dynamic(() => import("@/three/Scene"), { ssr: false });
@@ -115,6 +116,7 @@ export default function Experience() {
         <Flavours />
         <Shop />
         <Combos />
+        <Testimonials />
       </main>
       <Footer />
     </>

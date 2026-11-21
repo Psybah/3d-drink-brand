@@ -382,8 +382,9 @@ export default function Bottles({ assets }: { assets: Assets }) {
     const bs = box.current;
     const D0 = THREE.MathUtils.damp;
     if (scene.outro > 0) {
-      bs.lid = 1 - smoothstep(0.0, 0.4, scene.outro);
-      bs.k = 1 - smoothstep(0.45, 0.95, scene.outro);
+      // end of the bundles pin: the lid closes and the carton stays, packed
+      bs.lid = 1 - smoothstep(0.0, 0.6, scene.outro);
+      bs.k = D0(bs.k, 1, 6, dt);
     } else if (scene.shopOut >= 1 && step === 2 && !d.leaving) {
       // carton appears only once the bottles have lifted clear above it
       const grow = time - d.enterAt > 0.45 ? 1 : bs.k;
@@ -401,6 +402,8 @@ export default function Bottles({ assets }: { assets: Assets }) {
     bs.e.setFromQuaternion(bs.bq, "XYZ");
     const boxScale = sb * kEase;
     boxPos.y += (1 - bs.k) * 0.06 * vh;
+    // ride up with the bundles card once it scrolls past its pin
+    boxPos.y += scene.comboLift * vh;
 
     const comboL = (i: number, o: Target, st: number) => {
       const floor = (portrait ? -0.06 : -0.25) * vh + comboOffsetY;

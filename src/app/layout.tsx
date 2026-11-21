@@ -1,12 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Chewy, Outfit } from "next/font/google";
+import { Outfit } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-// bubbly display face
-const chewy = Chewy({
-  variable: "--font-chewy",
-  subsets: ["latin"],
-  weight: "400",
+// Cooper (SIL OFL, github.com/indestructible-type/Cooper), the open-source cousin
+// of Gooper. Medium for most headings, Black for the hero + giant flavour words.
+// Licensed Gooper files take priority when present (see globals.css).
+const cooper = localFont({
+  variable: "--font-cooper",
+  display: "swap",
+  src: [
+    { path: "./fonts/Cooper-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/Cooper-MediumItalic.woff2", weight: "500", style: "italic" },
+    { path: "./fonts/Cooper-Bold.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/Cooper-Black.woff2", weight: "900", style: "normal" },
+    { path: "./fonts/Cooper-BlackItalic.woff2", weight: "900", style: "italic" },
+  ],
 });
 
 const outfit = Outfit({
@@ -26,7 +35,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${chewy.variable} ${outfit.variable}`}>
+    <html lang="en" className={`${cooper.variable} ${outfit.variable}`}>
       <body suppressHydrationWarning>{children}</body>
     </html>
   );

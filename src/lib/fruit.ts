@@ -24,12 +24,12 @@ const f = (name: string) => `/fruit/${name}.webp`;
 
 /** index matches FLAVOURS order: red, tropical, tangy, bliss */
 export const FRUIT_SETS: FruitSprite[][] = [
-  // red — watermelon & beetroot (beetroot only until a clean watermelon photo arrives)
+  // red — watermelon & beetroot (watermelon bottom-left + top-right)
   [
-    { src: f("beet-1"), ...BL, rot: -14 },
+    { src: f("watermelon-1"), ...BL, w: 15.5, rot: -18 },
     { src: f("beet-1"), ...BR, rot: 22, flip: true },
     { src: f("beet-1"), ...T1, rot: 48 },
-    { src: f("beet-1"), ...T2, rot: -30, flip: true },
+    { src: f("watermelon-1"), ...T2, w: 5.2, rot: 24, flip: true },
   ],
   // tropical — carrot & pineapple
   [

@@ -17,6 +17,8 @@ export const scene = {
   combo: 0,
   /** 0 → 1 carton closes and leaves (end of the bundles pin) */
   outro: 0,
+  /** how far (in viewport heights) the bundles card has scrolled up past its pin */
+  comboLift: 0,
   /** shop selection (integer target, animated in 3D) */
   shopIndex: 0,
   /** pointer in -1..1 */

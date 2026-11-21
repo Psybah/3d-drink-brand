@@ -1,3 +1,21 @@
+/*
+  Gooper (commercial — Kyle Benson / Future Fonts) is the brand display face and is
+  used when installed. To ship it, add licensed .woff2 files to /public/fonts and add
+  url(...) entries below. Bundled fallback: Cooper (OFL).
+*/
+@font-face {
+  font-family: "Gooper";
+  src: local("Gooper Medium"), local("Gooper-Medium");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Gooper";
+  src: local("Gooper Black"), local("Gooper-Black");
+  font-weight: 900;
+  font-display: swap;
+}
+
 @property --shop-bg {
   syntax: "<color>";
   inherits: true;
@@ -20,7 +38,7 @@
   --ink-soft: rgba(29, 18, 32, 0.62);
   --line: rgba(29, 18, 32, 0.12);
 
-  --font-display: var(--font-chewy), "Baloo 2", system-ui, sans-serif;
+  --font-display: "Gooper", var(--font-cooper), Georgia, serif;
   --font-sans: var(--font-outfit), system-ui, sans-serif;
 
   /* motion tokens (Lusion / Igloo style curves) */
@@ -90,18 +108,17 @@ img {
 
 .display {
   font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: 0.005em;
+  font-weight: 500;
+  letter-spacing: -0.02em;
   line-height: 0.95;
 }
 .display em {
-  font-style: normal;
+  font-style: italic;
   color: var(--em, currentColor);
 }
-/* extra-heavy only for the hero headline and the giant flavour words */
+/* heavy only for the hero headline and the giant flavour words */
 .display--heavy {
-  -webkit-text-stroke: 0.045em currentColor;
-  paint-order: stroke fill;
+  font-weight: 900;
 }
 
 /* masked line reveal */
@@ -1128,6 +1145,113 @@ html[data-nav="dark"] .topnav .logo-main {
   height: 52px;
 }
 
+/* ----------------------------------------------------------- testimonials */
+.testi {
+  position: relative;
+  z-index: 4;
+  min-height: 100lvh;
+  padding: clamp(110px, 16vh, 170px) 0 clamp(60px, 10vh, 110px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+}
+.testi__title {
+  font-size: clamp(32px, 3.6vw, 56px);
+  color: var(--accent);
+  text-align: center;
+  padding: 0 var(--gutter);
+}
+.testi__title em {
+  color: #f08a24;
+}
+.coverflow {
+  --cw: clamp(180px, 19vw, 270px);
+  position: relative;
+  width: 100%;
+  height: calc(var(--cw) * 4 / 3 + 60px);
+  margin-top: clamp(36px, 6vh, 64px);
+  display: grid;
+  place-items: center;
+  perspective: 1100px;
+  transform-style: preserve-3d;
+  touch-action: pan-y;
+}
+.coverflow__card {
+  position: absolute;
+  width: var(--cw);
+  aspect-ratio: 3 / 4;
+  border-radius: 24px;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--bg) 0%, color-mix(in oklab, var(--bg) 72%, var(--deep)) 100%);
+  box-shadow: 0 30px 60px -30px rgba(40, 10, 30, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  transform: translateX(calc(var(--o) * var(--cw) * 0.52))
+    translateZ(calc(var(--abs) * -60px))
+    rotateY(calc(clamp(-1, var(--o), 1) * -38deg))
+    scale(calc(1 - var(--abs) * 0.08));
+  transition: transform 0.8s var(--ease-out), opacity 0.6s var(--ease-io), box-shadow 0.6s var(--ease-io);
+  cursor: pointer;
+}
+.coverflow__card.is-active {
+  transform: translateZ(60px) scale(1.08);
+  box-shadow: 0 40px 80px -30px rgba(40, 10, 30, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+.coverflow__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.coverflow__fruit {
+  position: absolute;
+  filter: drop-shadow(0 16px 18px rgba(40, 10, 20, 0.25));
+  pointer-events: none;
+}
+.coverflow__fruit--a {
+  width: 72%;
+  left: 6%;
+  top: 14%;
+  transform: rotate(-12deg);
+}
+.coverflow__fruit--b {
+  width: 50%;
+  right: -6%;
+  bottom: 18%;
+  transform: rotate(18deg);
+}
+.coverflow__tag {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  padding: 6px 12px;
+  border-radius: 100px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--deep);
+  font-size: 12px;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.testi__quote {
+  margin: clamp(28px, 5vh, 48px) auto 0;
+  max-width: min(640px, 88vw);
+  text-align: center;
+  animation: quoteIn 0.8s var(--ease-out) both;
+}
+.testi__quote blockquote {
+  font-size: clamp(24px, 2.4vw, 36px);
+  line-height: 1.15;
+  color: var(--ink);
+}
+.testi__quote figcaption {
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+@keyframes quoteIn {
+  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+}
+
 /* ----------------------------------------------------------------- footer */
 .footer {
   position: relative;
@@ -1293,6 +1417,12 @@ html[data-nav="dark"] .topnav .logo-main {
     font-size: 26px;
   }
 
+  .coverflow {
+    --cw: 46vw;
+  }
+  .testi__quote blockquote {
+    font-size: 22px;
+  }
   .footer {
     padding-bottom: calc(12px + 56px + 18px);
     font-size: 12px;

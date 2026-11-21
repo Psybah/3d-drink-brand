@@ -36,6 +36,7 @@ export default function Combos() {
       const R = floating ? 24 : 32;
       const dh = dock?.offsetHeight ?? 66;
       const travel = window.innerHeight - sec.getBoundingClientRect().bottom;
+      scene.comboLift = Math.max(0, travel) / window.innerHeight;
       const k = floating ? 0 : 1 - Math.min(1, Math.max(0, travel / (dh * 1.4)));
       const key = `${W}|${H}|${dock?.offsetWidth}|${k.toFixed(3)}`;
       if (key === last) return;

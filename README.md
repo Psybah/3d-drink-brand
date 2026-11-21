@@ -28,13 +28,14 @@ Floating slices are real photo cut-outs in `public/fruit/*.webp`, composed per f
 
 ## Fonts
 
-Display: **Chewy** (Google Fonts, via `next/font`). The hero headline and the giant flavour words
-get an extra stroke (`.display--heavy`) for a heavier weight. Body: **Outfit**.
+Display face is **Gooper** (commercial — Kyle Benson / Future Fonts): used automatically when
+installed; to ship it, add the licensed `.woff2` to `public/fonts` and extend the `@font-face` at the
+top of `src/app/globals.css`. Bundled fallback: **Cooper** (SIL OFL, `src/app/fonts/`) — Medium for
+headings, Black for the hero and giant flavour words. Body: **Outfit**.
 
 ## To finish before launch
 
-- **Watermelon photo**: the red flavour currently uses beetroot only — add a clean (unwatermarked,
-  licensed) watermelon cut-out to `public/fruit/` and reference it in `src/lib/fruit.ts`.
+- **Reviews** in `src/lib/reviews.ts` are placeholders — swap in real quotes (optional `photo` per card).
 - **Fruit photo licences**: confirm you hold rights to the stock photos used for the cut-outs.
 - **Combo prices** (Duo ₦4,800 / Trio ₦7,000 / Box ₦13,000) are placeholders.
 - **Social handles + WhatsApp number** in `SOCIALS` are placeholders. Checkout sends the order to WhatsApp.
