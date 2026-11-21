@@ -1,13 +1,16 @@
-@property --glow-a {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #b99cff;
+/*
+  Gooper (commercial, Kyle Benson / Future Fonts) is the brand display face.
+  If it's installed locally it's used; to ship it, add the licensed .woff2 files to
+  /public/fonts and append url("/fonts/Gooper-Black.woff2") format("woff2") below.
+  Cooper Black (OFL) is the bundled fallback.
+*/
+@font-face {
+  font-family: "Gooper";
+  src: local("Gooper Black"), local("Gooper-Black"), local("Gooper");
+  font-weight: 900;
+  font-display: swap;
 }
-@property --glow-b {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #ffb347;
-}
+
 @property --shop-bg {
   syntax: "<color>";
   inherits: true;
@@ -30,7 +33,7 @@
   --ink-soft: rgba(29, 18, 32, 0.62);
   --line: rgba(29, 18, 32, 0.12);
 
-  --font-display: var(--font-fredoka), "Baloo 2", system-ui, sans-serif;
+  --font-display: "Gooper", var(--font-cooper), Georgia, serif;
   --font-sans: var(--font-outfit), system-ui, sans-serif;
 
   /* motion tokens (Lusion / Igloo style curves) */
@@ -100,16 +103,12 @@ img {
 
 .display {
   font-family: var(--font-display);
-  font-weight: 600;
-  font-variation-settings: "wdth" 104;
-  letter-spacing: -0.025em;
-  line-height: 0.94;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
 }
-/* Fredoka has no italic: emphasis is a colour shift + slight tilt */
 .display em {
-  font-style: normal;
-  display: inline-block;
-  transform: rotate(-3deg);
+  font-style: italic;
   color: var(--em, currentColor);
 }
 .eyebrow {
@@ -155,33 +154,19 @@ img {
   background: var(--page-bg, #f6f0e7);
   pointer-events: none;
 }
-.edge-glow {
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  overflow: hidden;
-}
-.edge-glow::before,
-.edge-glow::after {
+/* each section's own shade: lighter at the bottle, deeper toward the edges */
+.page-bg::after {
   content: "";
   position: absolute;
-  width: 52vmax;
-  height: 52vmax;
-  border-radius: 50%;
-  filter: blur(90px);
-  opacity: var(--glow-o, 0);
-  transition: --glow-a 1.2s var(--ease-io), --glow-b 1.2s var(--ease-io), opacity 1.2s var(--ease-io);
-}
-.edge-glow::before {
-  left: -30vmax;
-  bottom: -30vmax;
-  background: var(--glow-a);
-}
-.edge-glow::after {
-  right: -30vmax;
-  top: -30vmax;
-  background: var(--glow-b);
+  inset: 0;
+  background: radial-gradient(
+    120% 95% at 50% 42%,
+    color-mix(in oklab, var(--page-bg, #f6f0e7) 72%, #fff) 0%,
+    var(--page-bg, #f6f0e7) 48%,
+    color-mix(in oklab, var(--page-bg, #f6f0e7) 80%, #2a0f2a) 100%
+  );
+  opacity: var(--shade-o, 0);
+  transition: opacity 1s var(--ease-io);
 }
 .ui {
   position: relative;
@@ -532,6 +517,37 @@ html[data-nav="dark"] .topnav .logo-main {
 .menu.is-open .menu__links .mask > span {
   transform: translateY(0);
 }
+.menu__socials {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: calc(var(--dock-h) + 28px);
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(246, 240, 231, 0.22);
+  font-size: 14px;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.6s var(--ease-io), transform 0.8s var(--ease-out);
+}
+.menu.is-open .menu__socials {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.5s;
+}
+.menu__socials a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.85;
+  transition: opacity 0.3s;
+}
+.menu__socials a:hover {
+  opacity: 1;
+}
 .menu__links a:hover em {
   color: #ffd38a;
 }
@@ -812,10 +828,6 @@ html[data-nav="dark"] .topnav .logo-main {
   overflow: hidden;
   pointer-events: none;
 }
-.flavours .flv__info,
-.flavours .flv__buy {
-  pointer-events: auto;
-}
 /* giant words: fixed layer behind the canvas */
 .flv__words {
   position: fixed;
@@ -836,35 +848,29 @@ html[data-nav="dark"] .topnav .logo-main {
   will-change: transform, opacity, filter;
   pointer-events: none;
 }
-.flv__info,
-.flv__buy {
+.flv__name,
+.flv__desc {
   position: absolute;
   bottom: calc(var(--dock-h) + 40px);
+  margin: 0;
   will-change: transform, opacity, filter;
 }
-.flv__info {
+.flv__name {
   left: var(--gutter);
-  max-width: min(380px, 32vw);
-}
-.flv__info h3 {
-  font-size: clamp(30px, 2.8vw, 44px);
+  font-size: clamp(34px, 3.4vw, 56px);
   white-space: nowrap;
-  margin-bottom: 8px;
 }
-.flv__info p {
+.flv__desc {
+  right: var(--gutter);
+  max-width: min(360px, 30vw);
+  text-align: right;
   font-size: 15px;
   line-height: 1.5;
-  opacity: 0.78;
+  opacity: 0.8;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-.flv__buy {
-  right: var(--gutter);
-  display: flex;
-  align-items: center;
-  gap: 20px;
 }
 .price {
   font-family: var(--font-display);
@@ -1196,18 +1202,150 @@ html[data-nav="dark"] .topnav .logo-main {
   .fruit-layer {
     --fruit-scale: 1.9;
   }
+  /* floating pill dock: menu + cart only (socials live in the menu) */
   .dock {
-    padding: 6px 38px 0;
+    bottom: 12px;
+    height: 56px;
+    padding: 0 6px;
+    gap: 4px;
+    background: var(--ink);
+    border-radius: 100px;
+    box-shadow: 0 16px 40px -14px rgba(29, 18, 32, 0.5);
   }
-  .dock .icon-btn {
-    width: 36px;
-    height: 36px;
+  .dock.is-hidden {
+    transform: translate(-50%, 140%);
   }
-  .dock__menu .roll {
+  .dock__shape,
+  .dock__social {
     display: none;
   }
+  .dock__menu {
+    height: 44px;
+    padding: 0 18px 0 16px;
+  }
+  .dock__cart {
+    height: 44px;
+    padding: 0 14px;
+  }
   .dock__sep {
-    margin: 0 2px;
+    margin: 0;
+  }
+
+  /* cart rises from the floating dock */
+  .cart {
+    bottom: calc(12px + 56px + 10px);
+    width: calc(100vw - 16px);
+    max-height: 64vh;
+    border-radius: 24px;
+  }
+  .cart__head {
+    padding: 16px 18px 12px;
+  }
+  .cart__head h2 {
+    font-size: 26px;
+  }
+  .cart__close {
+    width: 38px;
+    height: 38px;
+  }
+  .cart__list {
+    padding: 4px 18px;
+  }
+  .cart__item {
+    gap: 12px;
+    padding: 12px 0;
+  }
+  .cart__item h3 {
+    font-size: 18px;
+  }
+  .cart__thumbs {
+    height: 48px;
+  }
+  .cart__foot {
+    padding: 14px 18px 18px;
+  }
+  .cart__total strong {
+    font-size: 28px;
+  }
+  .cart__note {
+    margin-bottom: 12px;
+  }
+  .cart__foot .btn {
+    height: 48px;
+  }
+  .cart__empty {
+    padding: 28px 20px;
+  }
+  .cart__empty h3 {
+    font-size: 30px;
+  }
+  .toast {
+    top: 76px;
+    font-size: 13px;
+  }
+
+  /* menu */
+  .menu {
+    padding: 80px var(--gutter) 150px;
+  }
+  .menu__links a {
+    font-size: clamp(40px, 12vw, 56px);
+  }
+  .menu__socials {
+    bottom: calc(12px + 56px + 24px);
+    gap: 10px 20px;
+    font-size: 13px;
+  }
+
+  /* shop */
+  .shop__name {
+    font-size: 30px;
+  }
+  .shop__sub {
+    margin: 4px 0 12px;
+    font-size: 13px;
+  }
+  .shop__row {
+    gap: 12px;
+  }
+  .shop__row .price {
+    font-size: 26px;
+  }
+  .atc {
+    height: 46px;
+  }
+  .atc__main {
+    padding: 0 18px;
+    font-size: 14px;
+  }
+  .atc.is-active .atc__minus,
+  .atc.is-active .atc__plus {
+    width: 42px;
+  }
+  .shop__info {
+    bottom: calc(12px + 56px + 22px);
+  }
+
+  /* combos */
+  .combo-card h3 {
+    font-size: 22px;
+  }
+  .slot .swatch,
+  .picks .dot {
+    width: 22px;
+    height: 22px;
+  }
+  .combos .btn {
+    height: 46px;
+    padding: 0 20px;
+  }
+  .combo-buy .price {
+    font-size: 26px;
+  }
+
+  .footer {
+    padding-bottom: calc(12px + 56px + 18px);
+    font-size: 12px;
   }
   .hero__title {
     top: 120px;
@@ -1217,23 +1355,23 @@ html[data-nav="dark"] .topnav .logo-main {
     top: 30%;
     font-size: 30vw;
   }
-  .flv__info {
-    max-width: none;
-    right: var(--gutter);
-    bottom: calc(var(--dock-h) + 96px);
+  .flv__name {
+    font-size: 30px;
+    bottom: calc(12px + 56px + 78px);
   }
-  .flv__info p {
-    display: none;
-  }
-  .flv__buy {
+  .flv__desc {
     left: var(--gutter);
-    justify-content: space-between;
+    max-width: none;
+    text-align: left;
+    font-size: 14px;
+    bottom: calc(12px + 56px + 24px);
   }
   .shop__head {
     left: 0;
     right: 0;
     text-align: center;
-    top: 92px;
+    top: 84px;
+    font-size: 28px;
   }
   .shop__arrow {
     width: 46px;
@@ -1242,7 +1380,7 @@ html[data-nav="dark"] .topnav .logo-main {
   }
   .combos__col {
     top: auto;
-    bottom: calc(var(--dock-h) + 20px);
+    bottom: calc(12px + 56px + 26px);
     transform: none;
     width: auto;
     right: var(--gutter);

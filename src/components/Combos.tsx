@@ -20,27 +20,35 @@ export default function Combos() {
   const cardSvg = useRef<SVGSVGElement>(null);
   const cardPathEl = useRef<SVGPathElement>(null);
 
-  // purple card: 8px gap all round, dipping around the dock with the same gap
+  // purple card: 8px gap all round, dipping around the dock with the same gap.
+  // The dip melts flat as the card scrolls up past the dock; phones (floating
+  // dock) get a plain rounded card.
   useEffect(() => {
     const sec = root.current;
     const dock = document.querySelector<HTMLElement>(".dock");
     if (!sec) return;
+    let last = "";
     const draw = () => {
       const W = sec.clientWidth;
       const H = sec.clientHeight;
+      const floating = window.innerWidth <= 820;
       const g = parseFloat(getComputedStyle(sec).getPropertyValue("--card-gap")) || 8;
-      const R = W < 820 ? 24 : 32;
+      const R = floating ? 24 : 32;
+      const dh = dock?.offsetHeight ?? 66;
+      const travel = window.innerHeight - sec.getBoundingClientRect().bottom;
+      const k = floating ? 0 : 1 - Math.min(1, Math.max(0, travel / (dh * 1.4)));
+      const key = `${W}|${H}|${dock?.offsetWidth}|${k.toFixed(3)}`;
+      if (key === last) return;
+      last = key;
       cardSvg.current?.setAttribute("viewBox", `0 0 ${W} ${H}`);
       cardPathEl.current?.setAttribute(
         "d",
-        cardPath(W, H, g, R, dock?.offsetWidth ?? 360, dock?.offsetHeight ?? 66),
+        cardPath(W, H, g, R, floating ? 0 : (dock?.offsetWidth ?? 360), dh, 1 - Math.pow(1 - k, 2)),
       );
     };
     draw();
-    const ro = new ResizeObserver(draw);
-    ro.observe(sec);
-    if (dock) ro.observe(dock);
-    return () => ro.disconnect();
+    gsap.ticker.add(draw);
+    return () => gsap.ticker.remove(draw);
   }, []);
   const { comboStep, setComboStep, duo, trio, setSlot } = useUI();
   const combo = COMBOS[comboStep];

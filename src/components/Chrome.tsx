@@ -10,6 +10,7 @@ import {
   TiktokLogoIcon,
   WhatsappLogoIcon,
   XIcon,
+  XLogoIcon,
   ArrowUpRightIcon,
 } from "@phosphor-icons/react";
 import { SOCIALS, naira } from "@/lib/flavours";
@@ -72,14 +73,14 @@ export function Dock() {
       <svg ref={svg} className="dock__shape" aria-hidden preserveAspectRatio="none">
         <path ref={path} />
       </svg>
-      <a className="icon-btn" href={SOCIALS.instagram} target="_blank" rel="noreferrer" aria-label="Instagram">
+      <a className="icon-btn dock__social" href={SOCIALS.instagram} target="_blank" rel="noreferrer" aria-label="Instagram">
         <InstagramLogoIcon size={21} />
       </a>
-      <a className="icon-btn" href={SOCIALS.tiktok} target="_blank" rel="noreferrer" aria-label="TikTok">
+      <a className="icon-btn dock__social" href={SOCIALS.tiktok} target="_blank" rel="noreferrer" aria-label="TikTok">
         <TiktokLogoIcon size={20} />
       </a>
       <a
-        className="icon-btn"
+        className="icon-btn dock__social"
         href={`https://wa.me/${SOCIALS.whatsappNumber}`}
         target="_blank"
         rel="noreferrer"
@@ -87,7 +88,7 @@ export function Dock() {
       >
         <WhatsappLogoIcon size={21} />
       </a>
-      <span className="dock__sep" />
+      <span className="dock__sep dock__social" />
       <button className="dock__menu" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen}>
         <span className="burger" aria-hidden>
           <i />
@@ -160,6 +161,20 @@ export function Menu() {
           </li>
         ))}
       </ul>
+      <div className="menu__socials">
+        <a href={SOCIALS.instagram} target="_blank" rel="noreferrer" tabIndex={menuOpen ? 0 : -1}>
+          <InstagramLogoIcon size={20} /> Instagram
+        </a>
+        <a href={SOCIALS.tiktok} target="_blank" rel="noreferrer" tabIndex={menuOpen ? 0 : -1}>
+          <TiktokLogoIcon size={20} /> TikTok
+        </a>
+        <a href={`https://wa.me/${SOCIALS.whatsappNumber}`} target="_blank" rel="noreferrer" tabIndex={menuOpen ? 0 : -1}>
+          <WhatsappLogoIcon size={20} /> WhatsApp
+        </a>
+        <a href={SOCIALS.x} target="_blank" rel="noreferrer" tabIndex={menuOpen ? 0 : -1}>
+          <XLogoIcon size={18} /> X
+        </a>
+      </div>
     </div>
   );
 }
@@ -237,7 +252,6 @@ export function Cart() {
                   </div>
                   <div>
                     <h3 className="display">{i.title}</h3>
-                    <p>{i.subtitle}</p>
                     <div className="qty">
                       <button onClick={() => setQty(i.key, i.qty - 1)} aria-label="Decrease">
                         <MinusIcon size={14} weight="bold" />

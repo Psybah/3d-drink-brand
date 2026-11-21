@@ -4,9 +4,8 @@ import { useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { FLAVOURS, naira } from "@/lib/flavours";
+import { FLAVOURS } from "@/lib/flavours";
 import { dwell, scene, smoothstep } from "@/lib/scene";
-import { AddToCart } from "./ui";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -17,8 +16,8 @@ export default function Flavours() {
   useGSAP(
     () => {
       const words = gsap.utils.toArray<HTMLElement>(".flv__word", wordsRef.current);
-      const infos = gsap.utils.toArray<HTMLElement>(".flv__info", root.current);
-      const buys = gsap.utils.toArray<HTMLElement>(".flv__buy", root.current);
+      const infos = gsap.utils.toArray<HTMLElement>(".flv__name", root.current);
+      const buys = gsap.utils.toArray<HTMLElement>(".flv__desc", root.current);
 
       const render = (f: number) => {
         const fe = dwell(f);
@@ -78,17 +77,16 @@ export default function Flavours() {
       ))}
     </div>
     <section className="flavours" id="flavours" ref={root} aria-label="Flavours">
+      {/* showcase only: name on the left, a short line on the right */}
       {FLAVOURS.map((f) => (
-        <div key={f.id} className="flv__info" style={{ color: f.deep }}>
-          <h3 className="display">{f.name}</h3>
-          <p>{f.description}</p>
-        </div>
+        <h3 key={f.id} className="flv__name display" style={{ color: f.deep }}>
+          {f.name}
+        </h3>
       ))}
       {FLAVOURS.map((f) => (
-        <div key={f.id} className="flv__buy" style={{ color: f.deep, ["--deep" as string]: f.deep }}>
-          <span className="price">{naira(f.price)}</span>
-          <AddToCart flavour={f.id} />
-        </div>
+        <p key={f.id} className="flv__desc" style={{ color: f.deep }}>
+          {f.description}
+        </p>
       ))}
     </section>
     </>

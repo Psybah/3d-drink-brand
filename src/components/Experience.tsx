@@ -36,7 +36,7 @@ export default function Experience() {
     window.addEventListener("pointermove", onMove, { passive: true });
 
     // global driver: one fixed background that blends between section colours
-    // (no hard section edges), flavour edge glows, nav theme
+    // (no hard section edges), per-section shade, nav theme
     const root = document.documentElement;
     const hex = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
     const CREAM = hex("#f6f0e7");
@@ -67,16 +67,11 @@ export default function Experience() {
         lastBg = bg;
       }
 
-      const showcase = scene.hero > 0.5 && scene.shopIn < 0.5;
-      const f = FLAVOURS[Math.max(0, Math.min(3, Math.round(dwell(scene.flav))))];
-      const glow = showcase ? f.glow.join() + ",1" : "0";
-      if (glow !== lastGlow) {
-        if (showcase) {
-          root.style.setProperty("--glow-a", f.glow[0]);
-          root.style.setProperty("--glow-b", f.glow[1]);
-        }
-        root.style.setProperty("--glow-o", showcase ? "0.32" : "0");
-        lastGlow = glow;
+      // flavour + shop sections get a soft radial shade of their own colour
+      const shaded = scene.hero > 0.35 && scene.shopOut < 0.6 ? "1" : "0";
+      if (shaded !== lastGlow) {
+        root.style.setProperty("--shade-o", shaded);
+        lastGlow = shaded;
       }
       // white logo while the purple bundles card sits under it
       const card = document.getElementById("combos")?.getBoundingClientRect();
@@ -107,7 +102,6 @@ export default function Experience() {
     <>
       <Loader onAssets={setAssets} />
       <div className="page-bg" aria-hidden />
-      <div className="edge-glow" aria-hidden />
       <FruitLayer />
       {assets && <Scene assets={assets} />}
       <div className="grain" aria-hidden />

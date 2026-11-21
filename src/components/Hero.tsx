@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -12,6 +12,25 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 export default function Hero() {
   const root = useRef<HTMLElement>(null);
   const ready = useUI((s) => s.ready);
+
+  // keep the headline to exactly two lines: shrink to fit the widest line
+  useEffect(() => {
+    const title = root.current?.querySelector<HTMLElement>(".hero__title");
+    if (!title) return;
+    const fit = () => {
+      title.style.fontSize = "";
+      const cs = getComputedStyle(title);
+      const avail = title.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const widest = Math.max(
+        ...Array.from(title.querySelectorAll<HTMLElement>(".mask > span")).map((s) => s.scrollWidth),
+      );
+      if (widest > avail) title.style.fontSize = `${parseFloat(cs.fontSize) * (avail / widest) * 0.98}px`;
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
 
   useGSAP(
     () => {

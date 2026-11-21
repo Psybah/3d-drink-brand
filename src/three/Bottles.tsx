@@ -64,6 +64,7 @@ const BOX_ROT = new THREE.Euler(0.98, -0.5, 0.06);
 const BOX_Q = new THREE.Quaternion().setFromEuler(BOX_ROT);
 const LYING_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const STATIC_E = new THREE.Euler().setFromQuaternion(BOX_Q.clone().multiply(LYING_Q), "XYZ");
 
 interface Inst {
   pos: THREE.Vector3;
@@ -208,7 +209,12 @@ export default function Bottles({ assets }: { assets: Assets }) {
   const boxRef = useRef<THREE.Group>(null);
   const lid = useRef<THREE.Group>(null);
 
-  const drop = useRef({ v: [0, 0, 0, 0, 0], step: -1 });
+  const drop = useRef<{ v: number[]; step: number; leaving: boolean; enterAt: number; wait?: gsap.core.Tween }>({
+    v: [0, 0, 0, 0, 0],
+    step: -1,
+    leaving: false,
+    enterAt: 0,
+  });
   const box = useRef({ k: 0, lid: 0, q: new THREE.Quaternion(), bq: new THREE.Quaternion(), e: new THREE.Euler() });
 
   const scratch = useMemo(
@@ -238,23 +244,44 @@ export default function Bottles({ assets }: { assets: Assets }) {
     const py = scene.pointer.y;
     const fe = dwell(scene.flav);
 
-    // combo step + drop timeline
+    // combo step + carton choreography
+    //  enter: bottles rise above the carton → carton pops in → lid opens → bottles drop in
+    //  leave: bottles lift straight up out → lid closes, carton shrinks → bottles go to Trio
     const step = scene.combo < 0.34 ? 0 : scene.combo < 0.67 ? 1 : 2;
-    if (step !== drop.current.step) {
-      const d = drop.current;
+    const d = drop.current;
+    if (step !== d.step) {
       gsap.killTweensOf(d.v);
-      d.v.fill(0);
+      d.wait?.kill();
       if (step === 2) {
+        d.leaving = false;
+        d.enterAt = time;
+        d.v.fill(0);
         gsap.to(d.v, {
           0: 1, 1: 1, 2: 1, 3: 1, 4: 1,
           duration: 1.1,
           ease: "bounce.out",
-          delay: 1.0,
+          delay: 1.15,
           stagger: 0.12,
         } as gsap.TweenVars);
+      } else if (d.step === 2 && d.v.some((v) => v > 0.02)) {
+        d.leaving = true;
+        gsap.to(d.v, {
+          0: 0, 1: 0, 2: 0, 3: 0, 4: 0,
+          duration: 0.5,
+          ease: "power2.in",
+          stagger: 0.04,
+          onComplete: () => {
+            // hover above while the carton closes and shrinks, then head to the line-up
+            d.wait = gsap.delayedCall(0.45, () => (d.leaving = false));
+          },
+        } as gsap.TweenVars);
+      } else {
+        d.leaving = false;
+        d.v.fill(0);
       }
       d.step = step;
     }
+    const layoutStep = d.leaving ? 2 : step;
 
     /* ---------------- layouts ---------------- */
 
@@ -357,12 +384,16 @@ export default function Bottles({ assets }: { assets: Assets }) {
     if (scene.outro > 0) {
       bs.lid = 1 - smoothstep(0.0, 0.4, scene.outro);
       bs.k = 1 - smoothstep(0.45, 0.95, scene.outro);
-    } else if (scene.shopOut >= 1 && step === 2) {
-      bs.k = D0(bs.k, 1, 5, dt);
-      bs.lid = D0(bs.lid, bs.k > 0.85 ? 1 : 0, 3.2, dt);
+    } else if (scene.shopOut >= 1 && step === 2 && !d.leaving) {
+      // carton appears only once the bottles have lifted clear above it
+      const grow = time - d.enterAt > 0.45 ? 1 : bs.k;
+      bs.k = D0(bs.k, grow, 6, dt);
+      bs.lid = D0(bs.lid, bs.k > 0.85 ? 1 : 0, 3.6, dt);
+    } else if (d.leaving && Math.max(...d.v) > 0.3) {
+      // bottles still inside: hold the carton open until they're out
     } else {
-      bs.lid = D0(bs.lid, 0, 4.5, dt);
-      if (bs.lid < 0.12) bs.k = D0(bs.k, 0, 5, dt);
+      bs.lid = D0(bs.lid, 0, 8, dt);
+      if (bs.lid < 0.15) bs.k = D0(bs.k, 0, 8, dt);
     }
     const kEase = 1 - Math.pow(1 - bs.k, 3);
     bs.q.copy(BOX_Q).multiply(scratch.q.setFromAxisAngle(Y_AXIS, (1 - bs.k) * 1.1));
@@ -409,16 +440,22 @@ export default function Bottles({ assets }: { assets: Assets }) {
         BOX.t + 0.5 + (1 - drop.current.v[i]) * 3.4,
         0.05,
       );
-      local.multiplyScalar(boxScale).applyQuaternion(bs.q).add(boxPos);
+      // follow the live (scaling / twirling) carton only while actually inside it;
+      // above it, bottles keep full size in the carton's resting frame
+      const inside = drop.current.v[i] > 0.02 || scene.outro > 0;
+      const sc = inside ? boxScale : sb;
+      const e = inside ? bs.e : STATIC_E;
+      local.multiplyScalar(sc).applyQuaternion(inside ? bs.q : BOX_Q).add(boxPos);
       o.x = local.x;
       o.y = local.y;
       o.z = local.z;
-      o.rx = bs.e.x;
-      o.ry = bs.e.y;
-      o.rz = bs.e.z;
-      o.s = Math.max(boxScale, 0.0001);
+      o.rx = e.x;
+      o.ry = e.y;
+      o.rz = e.z;
+      o.s = Math.max(sc, 0.0001);
       o.ground = 0;
-      o.k = drop.current.v[i] > 0.02 || scene.outro > 0 ? 1e4 : 9;
+      // locked to the carton whenever any part of the bottle could be inside it
+      o.k = drop.current.v[i] > 0.02 || scene.outro > 0 || drop.current.leaving ? 1e4 : 9;
       o.flavour = COMBOS[2].fixed![i];
       return o;
     };
@@ -438,7 +475,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
       if (scene.outro > 0) {
         tgt = comboL(i, a, 2); // stay in the carton; it closes and shrinks away
       } else if (scene.shopOut >= 1) {
-        tgt = comboL(i, a, step);
+        tgt = comboL(i, a, layoutStep);
       } else if (scene.shopOut > 0) {
         shopL(i, a);
         comboL(i, b, 0);
@@ -503,7 +540,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
       inst.prevY = inst.pos.y;
       inst.vx = D(inst.vx, vx, 6, dt);
       inst.vy = D(inst.vy, vy, 6, dt);
-      const calm = step === 2 && scene.shopOut >= 1 ? 0 : 1; // no sway while settling in the carton
+      const calm = (step === 2 || d.leaving) && scene.shopOut >= 1 ? 0 : 1; // no sway near the carton
       const swayZ = THREE.MathUtils.clamp(-inst.vx * 0.035, -0.35, 0.35) * calm;
       const swayX = THREE.MathUtils.clamp(inst.vy * 0.012, -0.2, 0.2) * calm;
 

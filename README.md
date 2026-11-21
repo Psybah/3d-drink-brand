@@ -26,6 +26,13 @@ Floating slices are real photo cut-outs in `public/fruit/*.webp`, composed per f
 `src/lib/fruit.ts` (position, size, rotation, flip). To add a fruit: drop a transparent
 `.webp` in `public/fruit/` and reference it there.
 
+## Fonts
+
+Display face is **Gooper** (commercial — Kyle Benson / Future Fonts). It's used automatically when
+installed locally; to ship it, add the licensed `.woff2` to `public/fonts` and extend the
+`@font-face` at the top of `src/app/globals.css`. Bundled fallback: **Cooper Black** (SIL OFL,
+`src/app/fonts/`, licence in `Cooper-OFL.txt`).
+
 ## To finish before launch
 
 - **Watermelon photo**: the red flavour currently uses beetroot only — add a clean (unwatermarked,

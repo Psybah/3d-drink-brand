@@ -43,12 +43,12 @@ export function loadAssets(onProgress?: (p: number) => void): Promise<Assets> {
     };
 
     // read the concrete next/font families (custom props holding var() can't be used by canvas)
-    const display = `${cssFont("--font-fredoka", "system-ui")}, sans-serif`;
+    const display = `Gooper, ${cssFont("--font-cooper", "Georgia")}, serif`;
     const sans = `${cssFont("--font-outfit", "system-ui")}, sans-serif`;
     try {
       await Promise.all([
-        document.fonts.load(`500 68px ${display}`),
-        document.fonts.load(`600 58px ${display}`),
+        document.fonts.load(`900 64px ${display}`),
+        document.fonts.load(`italic 900 56px ${display}`),
         document.fonts.load(`600 22px ${sans}`),
       ]);
     } catch {

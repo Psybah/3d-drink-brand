@@ -202,9 +202,9 @@ export function paintLabel(
   ctx.lineTo(W / 2 + 60, 336);
   ctx.stroke();
 
-  ctx.font = `600 64px ${fonts.display}`;
+  ctx.font = `900 62px ${fonts.display}`;
   ctx.fillText(f.ingredients[0], W / 2, 430);
-  ctx.font = `500 56px ${fonts.display}`;
+  ctx.font = `italic 900 54px ${fonts.display}`;
   ctx.fillText(`& ${f.ingredients[1].toLowerCase()}`, W / 2, 500);
 
   illustration(ctx, f, W / 2 - 50, 740, 120);
