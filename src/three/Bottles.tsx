@@ -11,6 +11,11 @@ import type { Assets } from "@/lib/assets";
 import { BOTTLE_HEIGHT, makeBottleGeometries } from "./bottleGeometry";
 
 const N = 5;
+const TAU = Math.PI * 2;
+
+/** Which flavour each instance plays in the shop ring. Instance 0 is the showcase
+ *  bottle: it ends the flavour showcase as Liquid bliss and carries straight into the ring. */
+const SHOP_FLAV = [3, 0, 1, 2];
 
 interface Target {
   x: number;
@@ -23,11 +28,17 @@ interface Target {
   ground: number;
   flavour: FlavourId;
   k: number;
+  /** scroll-scrubbed spin: flavour follows the bottle's actual rotation */
+  spin: boolean;
 }
 
-const T = (): Target => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, ground: 0, flavour: "red", k: 7 });
+const T = (): Target => ({
+  x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, ground: 0, flavour: "red", k: 7, spin: false,
+});
 
 function mix(a: Target, b: Target, t: number, out: Target) {
+  // shortest-path yaw so phase changes never unwind several turns
+  b.ry += TAU * Math.round((a.ry - b.ry) / TAU);
   out.x = lerp(a.x, b.x, t);
   out.y = lerp(a.y, b.y, t);
   out.z = lerp(a.z, b.z, t);
@@ -38,6 +49,7 @@ function mix(a: Target, b: Target, t: number, out: Target) {
   out.ground = lerp(a.ground, b.ground, t);
   out.k = lerp(a.k, b.k, t);
   out.flavour = t < 0.5 ? a.flavour : b.flavour;
+  out.spin = t < 0.5 ? a.spin : b.spin;
   return out;
 }
 
@@ -46,8 +58,13 @@ const wrap = (v: number, n: number) => {
   return ((((v + h) % n) + n) % n) - h;
 };
 
-/** Box layout constants (bottle units). */
-const BOX = { slot: 1.12, w: 5 * 1.12 + 0.16, d: 1.34, h: 1.2, tilt: 0.28 };
+/** Kraft carton (bottle units). Bottles lie side by side, labels up. */
+const BOX = { slot: 1.1, w: 5 * 1.1 + 0.14, l: 3.1, h: 0.72, t: 0.05 };
+const BOX_ROT = new THREE.Euler(0.98, -0.5, 0.06);
+const BOX_Q = new THREE.Quaternion().setFromEuler(BOX_ROT);
+const LYING_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+const BOTTLE_IN_BOX_Q = BOX_Q.clone().multiply(LYING_Q);
+const BOTTLE_IN_BOX_E = new THREE.Euler().setFromQuaternion(BOTTLE_IN_BOX_Q, "XYZ");
 
 interface Inst {
   pos: THREE.Vector3;
@@ -63,6 +80,19 @@ interface Inst {
   prevY: number;
 }
 
+/** Fake liquid thickness: darker towards silhouette edges, like light travelling through juice. */
+function thickLiquid(m: THREE.MeshPhysicalMaterial) {
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+       outgoingLight *= mix(0.62, 1.08, pow(facing, 0.8));
+       #include <opaque_fragment>`,
+    );
+  };
+  return m;
+}
+
 export default function Bottles({ assets }: { assets: Assets }) {
   const geo = useMemo(() => makeBottleGeometries(), []);
   const { camera } = useThree();
@@ -74,18 +104,15 @@ export default function Bottles({ assets }: { assets: Assets }) {
   }, []);
 
   const shared = useMemo(() => {
+    // clear PET: pure additive reflections that never write alpha
     const shell = new THREE.MeshPhysicalMaterial({
       color: "#000000",
-      roughness: 0.05,
+      roughness: 0.06,
       metalness: 0,
       clearcoat: 1,
-      clearcoatRoughness: 0.03,
-      envMapIntensity: 3.2,
-      normalMap: assets.droplets,
-      normalScale: new THREE.Vector2(0.22, 0.22),
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 1.5,
       transparent: true,
-      // additive reflections that never touch destination alpha, so the
-      // transparent canvas composites them as pure light over the page
       blending: THREE.CustomBlending,
       blendEquation: THREE.AddEquation,
       blendSrc: THREE.OneFactor,
@@ -94,18 +121,11 @@ export default function Bottles({ assets }: { assets: Assets }) {
       blendDstAlpha: THREE.OneFactor,
       depthWrite: false,
     });
-    const frost = new THREE.MeshPhysicalMaterial({
-      color: "#ffffff",
-      roughness: 0.3,
-      transparent: true,
-      opacity: 0.045,
-      depthWrite: false,
-    });
     const cap = new THREE.MeshPhysicalMaterial({
       color: "#121014",
-      roughness: 0.38,
-      clearcoat: 0.6,
-      clearcoatRoughness: 0.3,
+      roughness: 0.4,
+      clearcoat: 0.5,
+      clearcoatRoughness: 0.35,
     });
     const shadow = new THREE.MeshBasicMaterial({
       map: assets.shadow,
@@ -113,29 +133,29 @@ export default function Bottles({ assets }: { assets: Assets }) {
       depthWrite: false,
       opacity: 0,
     });
-    return { shell, frost, cap, shadow };
+    return { shell, cap, shadow };
   }, [assets]);
 
   const per = useMemo(
     () =>
       Array.from({ length: N }, (_, i) => {
         const f = FLAVOURS[Math.min(i, 3)];
-        const liquid = new THREE.MeshPhysicalMaterial({
-          color: f.liquid,
-          roughness: f.id === "bliss" ? 0.7 : 0.32,
-          clearcoat: 0.5,
-          clearcoatRoughness: 0.2,
-          sheen: 0.3,
-          sheenColor: new THREE.Color(f.bg),
-          map: f.id === "bliss" ? assets.speckle : white,
-          emissive: new THREE.Color(f.liquid),
-          emissiveIntensity: 0.16,
-        });
+        const liquid = thickLiquid(
+          new THREE.MeshPhysicalMaterial({
+            color: f.liquid,
+            roughness: f.id === "bliss" ? 0.62 : 0.28,
+            clearcoat: 0.35,
+            clearcoatRoughness: 0.25,
+            map: f.id === "bliss" ? assets.speckle : white,
+            emissive: new THREE.Color(f.liquid),
+            emissiveIntensity: 0.12,
+          }),
+        );
         const label = new THREE.MeshStandardMaterial({
           map: assets.labels[f.id],
           transparent: true,
           alphaTest: 0.04,
-          roughness: 0.5,
+          roughness: 0.55,
           depthWrite: false,
           polygonOffset: true,
           polygonOffsetFactor: -2,
@@ -166,24 +186,23 @@ export default function Bottles({ assets }: { assets: Assets }) {
   const spinners = useRef<(THREE.Group | null)[]>([]);
   const shadows = useRef<(THREE.Mesh | null)[]>([]);
   const boxRef = useRef<THREE.Group>(null);
-  const flapB = useRef<THREE.Group>(null);
+  const lid = useRef<THREE.Group>(null);
 
-  // drop animation state for the box stage
   const drop = useRef({ v: [0, 0, 0, 0, 0], step: -1 });
-  const flav = useRef({ prev: 0, vel: 0 });
-  const box = useRef({ y: -20, flap: 0 });
+  const box = useRef({ y: -20, lid: 0 });
 
   const scratch = useMemo(
     () => ({ a: T(), b: T(), out: T(), v: new THREE.Vector3(), color: new THREE.Color() }),
     [],
   );
 
-  const boxMats = useMemo(() => {
-    const outer = new THREE.MeshPhysicalMaterial({ color: "#f3e9da", roughness: 0.85, sheen: 0.3 });
-    const inner = new THREE.MeshPhysicalMaterial({ color: "#dcc9ae", roughness: 0.9 });
-    const face = new THREE.MeshPhysicalMaterial({ map: assets.boxFace, roughness: 0.8 });
-    const accent = new THREE.MeshPhysicalMaterial({ color: "#5D2570", roughness: 0.6 });
-    return { outer, inner, face, accent };
+  const carton = useMemo(() => {
+    const outer = new THREE.MeshStandardMaterial({ map: assets.kraft, roughness: 0.92 });
+    const inner = new THREE.MeshStandardMaterial({ map: assets.kraft, color: "#cdb391", roughness: 0.95 });
+    const edge = new THREE.MeshStandardMaterial({ map: assets.kraft, color: "#e7d2b4", roughness: 0.9 });
+    const face = new THREE.MeshStandardMaterial({ map: assets.cartonFace, roughness: 0.9 });
+    const lidFace = new THREE.MeshStandardMaterial({ map: assets.cartonLid, roughness: 0.9 });
+    return { outer, inner, edge, face, lidFace };
   }, [assets]);
 
   useFrame((state, rawDt) => {
@@ -193,45 +212,47 @@ export default function Bottles({ assets }: { assets: Assets }) {
     const vw = vp.width;
     const vh = vp.height;
     const portrait = vw / vh < 0.85;
-    const unit = vh / BOTTLE_HEIGHT; // scale at which a bottle fills the screen height
+    const unit = vh / BOTTLE_HEIGHT;
     const ui = useUI.getState();
     const px = scene.pointer.x;
     const py = scene.pointer.y;
-
-    // smoothed velocity of the flavour carousel (for sway)
     const fe = dwell(scene.flav);
-    const fv = (fe - flav.current.prev) / Math.max(dt, 1e-4);
-    flav.current.prev = fe;
-    flav.current.vel = THREE.MathUtils.damp(flav.current.vel, fv, 5, dt);
 
     // combo step + drop timeline
     const step = scene.combo < 0.34 ? 0 : scene.combo < 0.67 ? 1 : 2;
     if (step !== drop.current.step) {
       const d = drop.current;
       gsap.killTweensOf(d.v);
+      d.v.fill(0);
       if (step === 2) {
-        d.v.fill(0);
         gsap.to(d.v, {
-          0: 1,
-          1: 1,
-          2: 1,
-          3: 1,
-          4: 1,
-          duration: 1.05,
+          0: 1, 1: 1, 2: 1, 3: 1, 4: 1,
+          duration: 1.1,
           ease: "bounce.out",
-          delay: 0.45,
-          stagger: 0.11,
+          delay: 0.5,
+          stagger: 0.12,
         } as gsap.TweenVars);
-      } else {
-        d.v.fill(0);
       }
       d.step = step;
     }
 
     /* ---------------- layouts ---------------- */
 
+    const hidden = (i: number, o: Target, flavour: FlavourId) => {
+      o.x = (i - 2) * 1.2;
+      o.y = -vh * 1.4;
+      o.z = 0;
+      o.rx = o.ry = o.rz = 0;
+      o.ground = 0;
+      o.k = 6;
+      o.flavour = flavour;
+      o.spin = false;
+      return o;
+    };
+    const shopFlavour = (i: number) => FLAVOURS[SHOP_FLAV[i] ?? 3].id;
+
     const hero = (i: number, o: Target) => {
-      if (i > 3) return hidden(i, o);
+      if (i > 3) return hidden(i, o, "bliss");
       const s = Math.min(0.8 * unit, vw / (portrait ? 3.9 : 4.9));
       const h = s * BOTTLE_HEIGHT;
       const xs = [-1.5, -0.5, 0.5, 1.5];
@@ -254,37 +275,40 @@ export default function Bottles({ assets }: { assets: Assets }) {
       o.ground = 0;
       o.flavour = FLAVOURS[i].id;
       o.k = 7;
+      o.spin = false;
       return o;
     };
 
+    /** flavour showcase: one bottle, centre stage, one full turn per flavour */
     const flavL = (i: number, f: number, o: Target) => {
-      if (i > 3) return hidden(i, o);
+      if (i !== 0) return hidden(i, o, shopFlavour(i));
       const s = portrait ? Math.min(0.5 * unit, vw * 0.44) : Math.min(0.68 * unit, vw * 0.3);
-      const d = i - f;
-      const spacing = vw * 0.78;
-      o.x = d * spacing + px * 0.1;
-      o.y = (portrait ? 0.1 : -0.01) * vh + Math.sin(time * 0.8 + i) * 0.04 * s;
-      o.z = -Math.abs(d) * 2.4;
-      o.ry = -d * 1.7 + px * 0.3 + Math.sin(time * 0.5) * 0.08;
-      o.rz = THREE.MathUtils.clamp(-flav.current.vel * 0.22, -0.45, 0.45) - d * 0.22;
+      const fr = f - Math.floor(f);
+      const lean = Math.sin(fr * Math.PI) * (Math.floor(f) % 2 ? -1 : 1);
+      o.x = px * 0.12;
+      o.y = (portrait ? 0.1 : -0.01) * vh + Math.sin(time * 0.8) * 0.04 * s + Math.sin(fr * Math.PI) * 0.06 * vh;
+      o.z = Math.sin(fr * Math.PI) * 0.8;
+      o.ry = f * TAU + px * 0.25 + Math.sin(time * 0.5) * 0.06;
+      o.rz = lean * 0.12;
       o.rx = -py * 0.08;
       o.s = s;
       o.ground = 0;
-      o.flavour = FLAVOURS[i].id;
-      o.k = 8;
+      o.flavour = FLAVOURS[Math.max(0, Math.min(3, Math.round(f)))].id;
+      o.k = 9;
+      o.spin = true;
       return o;
     };
 
     const shopL = (i: number, o: Target) => {
-      if (i > 3) return hidden(i, o);
-      const sel = scene.shopIndex;
-      const d = wrap(i - sel, 4);
+      if (i > 3) return hidden(i, o, "bliss");
+      const fi = SHOP_FLAV[i];
+      const d = wrap(fi - scene.shopIndex, 4);
       const ang = d * (Math.PI / 2);
       const p = clamp01(1 - Math.abs(d));
-      const base = Math.min(0.5 * unit, vw * (portrait ? 0.3 : 0.22));
+      const base = Math.min(0.46 * unit, vw * (portrait ? 0.28 : 0.22));
       const back = clamp01(Math.abs(d) - 1);
       const s = base * (0.6 + 0.4 * p) * (1 - back * 0.35);
-      const floor = (portrait ? -0.12 : -0.2) * vh;
+      const floor = (portrait ? -0.1 : -0.17) * vh;
       const rx = Math.min(vw * (portrait ? 0.36 : 0.3), 4.6);
       o.x = Math.sin(ang) * rx;
       o.z = (Math.cos(ang) - 1) * 2.6 + p * 0.9;
@@ -293,28 +317,32 @@ export default function Bottles({ assets }: { assets: Assets }) {
       o.rz = 0;
       o.rx = -py * 0.04 * p;
       o.s = s;
-      o.ground = (1 - back) * (0.35 + p * 0.35);
-      o.flavour = FLAVOURS[i].id;
+      o.ground = (1 - back) * (0.3 + p * 0.3);
+      o.flavour = FLAVOURS[fi].id;
       o.k = 6;
+      o.spin = false;
       return o;
     };
 
     const comboOffsetX = portrait ? 0 : vw * 0.15;
-    const comboOffsetY = portrait ? vh * 0.1 : 0;
+    const comboOffsetY = portrait ? vh * 0.12 : 0;
+    const comboBase = Math.min(0.5 * unit, vw * (portrait ? 0.24 : 0.14));
+    const sb = Math.min(comboBase * 0.95, (vw * (portrait ? 0.62 : 0.3)) / BOX.w);
+    const boxPos = scratch.v.set(comboOffsetX, (portrait ? 0.04 : -0.06) * vh + comboOffsetY, 0).clone();
 
     const comboL = (i: number, o: Target, st: number) => {
       const floor = (portrait ? -0.06 : -0.25) * vh + comboOffsetY;
-      const base = Math.min(0.5 * unit, vw * (portrait ? 0.24 : 0.14));
       o.rx = 0;
       o.rz = 0;
-      o.ground = 0.5;
+      o.ground = 0.45;
       o.k = 6;
+      o.spin = false;
       if (st === 0 || st === 1) {
         const n = st === 0 ? 2 : 3;
-        if (i >= n) return hidden(i, o);
         const sel = st === 0 ? ui.duo : ui.trio;
+        if (i >= n) return hidden(i, o, sel[0] ?? "red");
         const c = i - (n - 1) / 2;
-        const s = base * (st === 0 ? 1.08 : 1);
+        const s = comboBase * (st === 0 ? 1.08 : 1);
         o.x = comboOffsetX + c * 1.22 * s;
         o.z = st === 1 && c === 0 ? 0.5 : 0;
         o.y = floor + (s * BOTTLE_HEIGHT) / 2 + Math.sin(time + i) * 0.02;
@@ -324,33 +352,23 @@ export default function Bottles({ assets }: { assets: Assets }) {
         o.flavour = sel[i] ?? "red";
         return o;
       }
-      // box stage
-      const sb = Math.min(base * 0.78, (vw * (portrait ? 0.86 : 0.4)) / BOX.w);
-      const local = scratch.v.set(
+      // carton: lying side by side, labels up, seen from a skewed aerial angle
+      const local = new THREE.Vector3(
         (i - 2) * BOX.slot,
-        0.04 + BOTTLE_HEIGHT / 2 + (1 - drop.current.v[i]) * BOTTLE_HEIGHT * 1.5,
-        0,
+        BOX.t + 0.5 + (1 - drop.current.v[i]) * 3.4,
+        0.05,
       );
-      local.multiplyScalar(sb).applyAxisAngle(new THREE.Vector3(1, 0, 0), BOX.tilt);
-      o.x = comboOffsetX + local.x;
-      o.y = floor + local.y;
+      local.multiplyScalar(sb).applyQuaternion(BOX_Q).add(boxPos);
+      o.x = local.x;
+      o.y = local.y;
       o.z = local.z;
-      o.rx = BOX.tilt;
-      o.ry = 0;
+      o.rx = BOTTLE_IN_BOX_E.x;
+      o.ry = BOTTLE_IN_BOX_E.y;
+      o.rz = BOTTLE_IN_BOX_E.z;
       o.s = sb;
       o.ground = 0;
-      o.k = 16;
+      o.k = 14;
       o.flavour = COMBOS[2].fixed![i];
-      return o;
-    };
-
-    const hidden = (i: number, o: Target) => {
-      o.x = (i - 2) * 1.2;
-      o.y = -vh * 1.4;
-      o.z = 0;
-      o.rx = o.ry = o.rz = 0;
-      o.ground = 0;
-      o.k = 6;
       return o;
     };
 
@@ -363,9 +381,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
       const sh = shadows.current[i];
       if (!g || !spin || !sh) continue;
       const inst = insts.current[i];
-      // keep defaults so hidden() has sensible scale
       a.s = b.s = inst.s || 1;
-      a.flavour = b.flavour = inst.flavour;
 
       let tgt: Target;
       if (scene.outro > 0) {
@@ -390,29 +406,40 @@ export default function Bottles({ assets }: { assets: Assets }) {
         tgt = flavL(i, fe, a);
       }
 
-      // flavour swap (spin + label change mid-turn)
-      if (inst.swap < 0 && tgt.flavour !== inst.flavour) {
-        inst.swap = 0;
-        inst.swapTo = tgt.flavour;
+      if (!tgt.spin) {
+        // shortest path to the target yaw from where the bottle actually is
+        tgt.ry += TAU * Math.round((inst.rot.y - tgt.ry) / TAU);
       }
+
+      // flavour change
       let swapSpin = 0;
       let swapPulse = 0;
+      const applyFlavour = (id: FlavourId) => {
+        inst.flavour = id;
+        const f = FLAVOUR_BY_ID[id];
+        per[i].label.map = assets.labels[f.id];
+        per[i].liquid.map = f.id === "bliss" ? assets.speckle : white;
+      };
+      if (tgt.spin) {
+        // label swaps while the bottle's back faces the camera (half-turn)
+        const id = FLAVOURS[Math.max(0, Math.min(3, Math.round(inst.rot.y / TAU)))].id;
+        if (id !== inst.flavour) applyFlavour(id);
+        inst.swap = -1;
+      } else if (tgt.flavour !== inst.flavour && inst.swap < 0) {
+        if (!g.visible) applyFlavour(tgt.flavour);
+        else {
+          inst.swap = 0;
+          inst.swapTo = tgt.flavour;
+        }
+      }
       if (inst.swap >= 0) {
         inst.swap = Math.min(1, inst.swap + dt / 0.75);
-        const e = easeInOutCubic(inst.swap);
-        swapSpin = e * Math.PI * 2;
-        swapPulse = Math.sin(inst.swap * Math.PI) * 0.1;
-        if (inst.swap >= 0.5 && inst.flavour !== inst.swapTo) {
-          inst.flavour = inst.swapTo;
-          const f = FLAVOUR_BY_ID[inst.flavour];
-          per[i].label.map = assets.labels[f.id];
-          per[i].liquid.map = f.id === "bliss" ? assets.speckle : white;
-          per[i].liquid.sheenColor.set(f.bg);
-        }
+        swapSpin = easeInOutCubic(inst.swap) * TAU;
+        swapPulse = Math.sin(inst.swap * Math.PI) * 0.08;
+        if (inst.swap >= 0.5 && inst.flavour !== inst.swapTo) applyFlavour(inst.swapTo);
         if (inst.swap >= 1) inst.swap = -1;
       }
 
-      // damp towards target (frame-rate independent)
       const k = tgt.k;
       const D = THREE.MathUtils.damp;
       inst.pos.set(D(inst.pos.x, tgt.x, k, dt), D(inst.pos.y, tgt.y, k, dt), D(inst.pos.z, tgt.z, k, dt));
@@ -420,15 +447,16 @@ export default function Bottles({ assets }: { assets: Assets }) {
       inst.s = D(inst.s, tgt.s, k, dt);
       inst.ground = D(inst.ground, tgt.ground, 6, dt);
 
-      // motion-driven sway: bottles lean against their own velocity like a pendulum
+      // motion-driven sway
       const vx = (inst.pos.x - inst.prevX) / Math.max(dt, 1e-4);
       const vy = (inst.pos.y - inst.prevY) / Math.max(dt, 1e-4);
       inst.prevX = inst.pos.x;
       inst.prevY = inst.pos.y;
       inst.vx = D(inst.vx, vx, 6, dt);
       inst.vy = D(inst.vy, vy, 6, dt);
-      const swayZ = THREE.MathUtils.clamp(-inst.vx * 0.035, -0.35, 0.35);
-      const swayX = THREE.MathUtils.clamp(inst.vy * 0.012, -0.2, 0.2);
+      const calm = step === 2 && scene.shopOut >= 1 ? 0 : 1; // no sway while settling in the carton
+      const swayZ = THREE.MathUtils.clamp(-inst.vx * 0.035, -0.35, 0.35) * calm;
+      const swayX = THREE.MathUtils.clamp(inst.vy * 0.012, -0.2, 0.2) * calm;
 
       g.position.copy(inst.pos);
       g.rotation.set(inst.rot.x + swayX, inst.rot.y, inst.rot.z + swayZ);
@@ -436,14 +464,13 @@ export default function Bottles({ assets }: { assets: Assets }) {
       spin.rotation.y = swapSpin;
       g.visible = inst.pos.y + (inst.s * BOTTLE_HEIGHT) / 2 > -vh * 0.62 && inst.pos.y < vh * 1.2;
 
-      // liquid colour / roughness
       const f = FLAVOUR_BY_ID[inst.flavour];
       scratch.color.set(f.liquid);
-      per[i].liquid.color.lerp(scratch.color, 1 - Math.exp(-8 * dt));
-      per[i].liquid.emissive.lerp(scratch.color, 1 - Math.exp(-8 * dt));
-      per[i].liquid.roughness = D(per[i].liquid.roughness, f.id === "bliss" ? 0.7 : 0.32, 8, dt);
+      const kc = 1 - Math.exp(-7 * dt);
+      per[i].liquid.color.lerp(scratch.color, kc);
+      per[i].liquid.emissive.lerp(scratch.color, kc);
+      per[i].liquid.roughness = D(per[i].liquid.roughness, f.id === "bliss" ? 0.62 : 0.28, 8, dt);
 
-      // contact shadow on the "floor"
       const bottom = inst.pos.y - (inst.s * BOTTLE_HEIGHT) / 2;
       sh.position.set(inst.pos.x, bottom + 0.005, inst.pos.z);
       sh.scale.set(inst.s * 1.9, inst.s * 0.75, 1);
@@ -451,24 +478,26 @@ export default function Bottles({ assets }: { assets: Assets }) {
       sh.visible = g.visible && inst.ground > 0.01;
     }
 
-    /* ---------------- box ---------------- */
+    /* ---------------- carton ---------------- */
     const bx = boxRef.current;
     if (bx) {
-      const base = Math.min(0.5 * unit, vw * (portrait ? 0.24 : 0.14));
-      const sb = Math.min(base * 0.78, (vw * (portrait ? 0.86 : 0.4)) / BOX.w);
-      const floor = (portrait ? -0.06 : -0.25) * vh + comboOffsetY;
       const inBox = scene.shopOut >= 1 && step === 2;
-      let ty = inBox || scene.outro > 0 ? floor : -vh * 1.3;
+      let ty = inBox || scene.outro > 0 ? boxPos.y : -vh * 1.4;
       if (scene.outro > 0) ty += easeInOutCubic(scene.outro) * vh * 1.4;
       box.current.y = THREE.MathUtils.damp(box.current.y, ty, inBox ? 5 : 7, dt);
-      box.current.flap = THREE.MathUtils.damp(box.current.flap, inBox ? 1 : 0, 3, dt);
-      bx.position.set(comboOffsetX, box.current.y, 0);
-      bx.rotation.set(BOX.tilt, Math.sin(time * 0.5) * 0.02, 0);
+      box.current.lid = THREE.MathUtils.damp(box.current.lid, inBox ? 1 : 0, 3.2, dt);
+      bx.position.set(boxPos.x, box.current.y, boxPos.z);
+      bx.quaternion.copy(BOX_Q);
       bx.scale.setScalar(sb);
-      bx.visible = box.current.y > -vh * 1.2;
-      if (flapB.current) flapB.current.rotation.x = lerp(0, -2.35, box.current.flap);
+      bx.visible = box.current.y > -vh * 1.3;
+      if (lid.current) lid.current.rotation.x = lerp(-0.2, -1.92, box.current.lid);
     }
   });
+
+  const { w, l, h, t, slot } = BOX;
+  const wallMats = (front: THREE.Material) => [
+    carton.outer, carton.outer, carton.edge, carton.outer, front, carton.inner,
+  ];
 
   return (
     <>
@@ -477,7 +506,6 @@ export default function Bottles({ assets }: { assets: Assets }) {
           <group ref={(el) => void (groups.current[i] = el)}>
             <group ref={(el) => void (spinners.current[i] = el)}>
               <mesh geometry={geo.liquid} material={per[i].liquid} renderOrder={1} />
-              <mesh geometry={geo.shell} material={shared.frost} renderOrder={2} />
               <mesh geometry={geo.shell} material={shared.shell} renderOrder={3} />
               <mesh geometry={geo.label} material={per[i].label} renderOrder={4} />
               <mesh geometry={geo.cap} material={shared.cap} />
@@ -495,37 +523,43 @@ export default function Bottles({ assets }: { assets: Assets }) {
         </group>
       ))}
 
-      {/* signature box */}
+      {/* kraft carton */}
       <group ref={boxRef} visible={false}>
-        {/* floor */}
-        <mesh position={[0, -0.03, 0]} material={boxMats.inner}>
-          <boxGeometry args={[BOX.w, 0.06, BOX.d]} />
+        <mesh position={[0, t / 2, 0]} material={carton.inner}>
+          <boxGeometry args={[w, t, l]} />
         </mesh>
-        {/* front wall with logo face */}
-        <mesh
-          position={[0, BOX.h / 2, BOX.d / 2]}
-          material={[boxMats.outer, boxMats.outer, boxMats.accent, boxMats.outer, boxMats.face, boxMats.inner]}
-        >
-          <boxGeometry args={[BOX.w, BOX.h, 0.06]} />
+        <mesh position={[0, h / 2, l / 2]} material={wallMats(carton.face)}>
+          <boxGeometry args={[w, h, t]} />
         </mesh>
-        <mesh position={[0, BOX.h / 2, -BOX.d / 2]} material={[boxMats.outer, boxMats.outer, boxMats.accent, boxMats.outer, boxMats.inner, boxMats.outer]}>
-          <boxGeometry args={[BOX.w, BOX.h, 0.06]} />
+        <mesh position={[0, h / 2, -l / 2]} material={[carton.outer, carton.outer, carton.edge, carton.outer, carton.inner, carton.outer]}>
+          <boxGeometry args={[w, h, t]} />
         </mesh>
         {[-1, 1].map((sx) => (
-          <mesh key={sx} position={[(sx * BOX.w) / 2, BOX.h / 2, 0]} material={[boxMats.outer, boxMats.inner, boxMats.accent, boxMats.outer, boxMats.outer, boxMats.outer]}>
-            <boxGeometry args={[0.06, BOX.h, BOX.d + 0.06]} />
+          <mesh
+            key={sx}
+            position={[(sx * w) / 2, h / 2, 0]}
+            material={[
+              sx > 0 ? carton.outer : carton.inner,
+              sx > 0 ? carton.inner : carton.outer,
+              carton.edge,
+              carton.outer,
+              carton.outer,
+              carton.outer,
+            ]}
+          >
+            <boxGeometry args={[t, h, l + t]} />
           </mesh>
         ))}
-        {/* dividers */}
+        {/* divider lines between the bottles */}
         {[-1.5, -0.5, 0.5, 1.5].map((c) => (
-          <mesh key={c} position={[c * BOX.slot, BOX.h * 0.32, 0]} material={boxMats.inner}>
-            <boxGeometry args={[0.025, BOX.h * 0.64, BOX.d - 0.04]} />
+          <mesh key={c} position={[c * slot, h * 0.42, 0]} material={carton.edge}>
+            <boxGeometry args={[0.03, h * 0.84, l - t]} />
           </mesh>
         ))}
-        {/* back flap hinges open behind the bottles */}
-        <group ref={flapB} position={[0, BOX.h, -BOX.d / 2]}>
-          <mesh position={[0, 0, BOX.d / 2 - 0.02]} material={boxMats.accent}>
-            <boxGeometry args={[BOX.w, 0.03, BOX.d * 0.96]} />
+        {/* lid hinges at the back edge and stands open behind the bottles */}
+        <group ref={lid} position={[0, h, -l / 2]}>
+          <mesh position={[0, 0, l / 2]} material={[carton.outer, carton.outer, carton.outer, carton.lidFace, carton.edge, carton.edge]}>
+            <boxGeometry args={[w + t, 0.04, l + t]} />
           </mesh>
         </group>
       </group>

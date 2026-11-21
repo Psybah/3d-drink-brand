@@ -5,8 +5,8 @@ import { FLAVOURS, type FlavourId, type FruitKind } from "./flavours";
 import {
   FRUIT_SIDE,
   loadImage,
-  paintBoxFace,
-  paintDroplets,
+  paintCarton,
+  paintKraft,
   paintFruit,
   paintLabel,
   paintShadow,
@@ -17,10 +17,52 @@ export interface Assets {
   labels: Record<FlavourId, THREE.CanvasTexture>;
   fruit: Record<FruitKind, THREE.CanvasTexture>;
   fruitImg: Record<FruitKind, string>;
-  droplets: THREE.CanvasTexture;
   shadow: THREE.CanvasTexture;
   speckle: THREE.CanvasTexture;
-  boxFace: THREE.CanvasTexture;
+  kraft: THREE.CanvasTexture;
+  cartonFace: THREE.CanvasTexture;
+  cartonLid: THREE.CanvasTexture;
+  /** optional GLB fruit models listed in /public/models/manifest.json */
+  models: Partial<Record<FruitKind, THREE.Object3D>>;
+}
+
+/**
+ * Optional real fruit models. Drop `<kind>.glb` files into /public/models and list
+ * them in manifest.json, e.g. { "watermelon": "watermelon.glb" }. Each model is
+ * centred and normalised to the same [-1, 1] footprint as the procedural slices.
+ */
+async function loadModels(): Promise<Assets["models"]> {
+  const out: Assets["models"] = {};
+  try {
+    const res = await fetch("/models/manifest.json", { cache: "no-store" });
+    if (!res.ok) return out;
+    const manifest = (await res.json()) as Partial<Record<FruitKind, string>>;
+    const entries = Object.entries(manifest) as [FruitKind, string][];
+    if (!entries.length) return out;
+    const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
+    const loader = new GLTFLoader();
+    await Promise.all(
+      entries.map(async ([kind, file]) => {
+        try {
+          const gltf = await loader.loadAsync(`/models/${file}`);
+          const obj = gltf.scene;
+          const box = new THREE.Box3().setFromObject(obj);
+          const size = box.getSize(new THREE.Vector3());
+          const centre = box.getCenter(new THREE.Vector3());
+          const wrap = new THREE.Group();
+          obj.position.sub(centre);
+          wrap.add(obj);
+          wrap.scale.setScalar(2 / Math.max(size.x, size.y, size.z));
+          out[kind] = wrap;
+        } catch {
+          /* fall back to the procedural slice */
+        }
+      }),
+    );
+  } catch {
+    /* no manifest */
+  }
+  return out;
 }
 
 const FRUITS: FruitKind[] = [
@@ -108,19 +150,20 @@ export function loadAssets(onProgress?: (p: number) => void): Promise<Assets> {
       await step();
     }
 
-    const droplets = new THREE.CanvasTexture(paintDroplets());
-    droplets.wrapS = droplets.wrapT = THREE.RepeatWrapping;
-    droplets.repeat.set(2, 3);
+    const kraftCanvas = paintKraft();
+    const kraft = color(kraftCanvas);
+    const cartonFace = color(paintCarton(kraftCanvas, logo, 1024, 160, 0.62));
+    const cartonLid = color(paintCarton(kraftCanvas, logo, 1024, 580, 0.42));
+    const models = await loadModels();
     await step();
 
     const shadow = new THREE.CanvasTexture(paintShadow());
     const speckle = color(paintSpeckle());
     speckle.wrapS = speckle.wrapT = THREE.RepeatWrapping;
     speckle.repeat.set(3, 4);
-    const boxFace = color(paintBoxFace(logo));
     await step();
 
-    current = { labels, fruit, fruitImg, droplets, shadow, speckle, boxFace };
+    current = { labels, fruit, fruitImg, shadow, speckle, kraft, cartonFace, cartonLid, models };
     return current;
   })();
   return cache;

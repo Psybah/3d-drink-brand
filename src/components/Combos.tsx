@@ -28,6 +28,13 @@ export default function Combos() {
 
   useGSAP(
     () => {
+      // shop → combos hand-off (shop is pinned, so measure from this section)
+      ScrollTrigger.create({
+        trigger: root.current,
+        start: "top bottom",
+        end: "top top",
+        onUpdate: (s) => (scene.shopOut = s.progress),
+      });
       st.current = ScrollTrigger.create({
         trigger: root.current,
         start: "top top",
@@ -40,19 +47,10 @@ export default function Combos() {
           if (step !== useUI.getState().comboStep) setComboStep(step);
         },
       });
-      gsap.from(".combos__col > *", {
-        y: 40,
-        opacity: 0,
-        duration: 1.2,
-        ease: "expo.out",
-        stagger: 0.07,
-        scrollTrigger: { trigger: root.current, start: "top 60%" },
-      });
     },
     { scope: root },
   );
 
-  // sliding tab indicator
   useEffect(() => {
     const btn = tabs.current?.querySelectorAll("button")[comboStep];
     if (btn && ink.current) {
@@ -62,8 +60,8 @@ export default function Combos() {
     if (card.current) {
       gsap.fromTo(
         card.current.children,
-        { y: 22, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.8, ease: "expo.out", stagger: 0.05 },
+        { y: 14, opacity: 0, filter: "blur(6px)" },
+        { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.9, ease: "expo.out", stagger: 0.06 },
       );
     }
   }, [comboStep]);
@@ -77,7 +75,6 @@ export default function Combos() {
   return (
     <section className="combos" id="combos" ref={root} aria-label="Combos">
       <div className="combos__col ui">
-        <p className="eyebrow">Bundles</p>
         <h2 className="display">
           Better <em>together</em>
         </h2>
@@ -91,24 +88,18 @@ export default function Combos() {
         </div>
 
         <div className="combo-card" ref={card}>
-          <h3 className="display">{combo.name}</h3>
-          <p className="tag">{combo.tagline}</p>
           <p>{combo.description}</p>
 
           {combo.fixed ? (
-            <ul className="box-list">
+            <div className="picks" aria-label="Contents">
               {combo.fixed.map((id, k) => (
-                <li key={k}>
-                  <i style={{ background: FLAVOUR_BY_ID[id].liquid }} />
-                  {FLAVOUR_BY_ID[id].name}
-                </li>
+                <i key={k} className="dot" style={{ background: FLAVOUR_BY_ID[id].liquid }} title={FLAVOUR_BY_ID[id].name} />
               ))}
-            </ul>
+            </div>
           ) : (
             <div className="slots">
               {picks.map((pick, slot) => (
-                <div className="slot" key={slot}>
-                  <span>Bottle {slot + 1}</span>
+                <div className="slot" key={slot} role="group" aria-label={`Bottle ${slot + 1}`}>
                   {FLAVOURS.map((f) => (
                     <button
                       key={f.id}
@@ -133,14 +124,6 @@ export default function Combos() {
             </button>
           </div>
         </div>
-      </div>
-
-      <div className="combos__steps" aria-hidden>
-        {COMBOS.map((c, i) => (
-          <span key={c.id} className={i === comboStep ? "is-on" : ""}>
-            0{i + 1} — {c.name.replace("The ", "")}
-          </span>
-        ))}
       </div>
     </section>
   );

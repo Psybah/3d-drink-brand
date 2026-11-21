@@ -531,42 +531,6 @@ export function paintLabel(
 
 /* ------------------------------------------------------------- utilities */
 
-/** Tiny hemispherical bumps encoded as a tangent-space normal map. */
-export function paintDroplets(S = 512, count = 520): HTMLCanvasElement {
-  const [c, ctx] = mk(S);
-  const img = ctx.createImageData(S, S);
-  const d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    d[i] = 128;
-    d[i + 1] = 128;
-    d[i + 2] = 255;
-    d[i + 3] = 255;
-  }
-  const r = rng(42);
-  for (let n = 0; n < count; n++) {
-    const rad = 1.5 + Math.pow(r(), 3) * 9;
-    const x0 = r() * S;
-    const y0 = r() * S;
-    const sy = 1 + r() * 0.4;
-    for (let y = -rad * sy; y <= rad * sy; y++) {
-      for (let x = -rad; x <= rad; x++) {
-        const nx = x / rad;
-        const ny = y / (rad * sy);
-        const q = nx * nx + ny * ny;
-        if (q > 1) continue;
-        const nz = Math.sqrt(1 - q);
-        const px = (Math.floor(x0 + x) + S) % S;
-        const py = (Math.floor(y0 + y) + S) % S;
-        const k = (py * S + px) * 4;
-        d[k] = (nx * 0.5 + 0.5) * 255;
-        d[k + 1] = (-ny * 0.5 + 0.5) * 255;
-        d[k + 2] = nz * 255;
-      }
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  return c;
-}
 
 export function paintShadow(S = 256): HTMLCanvasElement {
   const [c, ctx] = mk(S);
@@ -594,21 +558,6 @@ export function paintSpeckle(S = 256): HTMLCanvasElement {
   return c;
 }
 
-/** Brand box face: cream panel with tinted logo. */
-export function paintBoxFace(logo: HTMLImageElement | null, W = 1024, H = 256): HTMLCanvasElement {
-  const [c, ctx] = mk(W, H);
-  ctx.fillStyle = "#f3e9da";
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "#5D2570";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(18, 18, W - 36, H - 36);
-  if (logo) {
-    const lh = H * 0.62;
-    const lw = (logo.width / logo.height) * lh;
-    ctx.drawImage(tint(logo, lw, lh, "#5D2570"), (W - lw) / 2, (H - lh) / 2, lw, lh);
-  }
-  return c;
-}
 
 export function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((res) => {
@@ -617,4 +566,57 @@ export function loadImage(src: string): Promise<HTMLImageElement | null> {
     img.onerror = () => res(null);
     img.src = src;
   });
+}
+
+/* ---------------------------------------------------------------- carton */
+
+/** Kraft cardboard: warm brown with fibre streaks and mottling. */
+export function paintKraft(S = 512): HTMLCanvasElement {
+  const [c, ctx] = mk(S);
+  ctx.fillStyle = "#c99d6b";
+  ctx.fillRect(0, 0, S, S);
+  const r = rng(99);
+  for (let i = 0; i < 40; i++) {
+    const g = ctx.createRadialGradient(r() * S, r() * S, 0, r() * S, r() * S, 40 + r() * 90);
+    g.addColorStop(0, r() > 0.5 ? "rgba(222,184,134,0.14)" : "rgba(150,108,66,0.08)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, S, S);
+  }
+  for (let i = 0; i < 2600; i++) {
+    const x = r() * S;
+    const y = r() * S;
+    const len = 2 + r() * 9;
+    const a = (r() - 0.5) * 0.6;
+    ctx.strokeStyle = r() > 0.5 ? "rgba(236,200,150,0.22)" : "rgba(110,74,40,0.2)";
+    ctx.lineWidth = 0.6 + r() * 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+    ctx.stroke();
+  }
+  return c;
+}
+
+/** Kraft panel with the logo stamped in brand purple. */
+export function paintCarton(
+  kraft: HTMLCanvasElement,
+  logo: HTMLImageElement | null,
+  W: number,
+  H: number,
+  logoFrac = 0.5,
+): HTMLCanvasElement {
+  const [c, ctx] = mk(W, H);
+  const pattern = ctx.createPattern(kraft, "repeat")!;
+  ctx.fillStyle = pattern;
+  ctx.fillRect(0, 0, W, H);
+  if (logo) {
+    const lh = H * logoFrac;
+    const lw = Math.min((logo.width / logo.height) * lh, W * 0.7);
+    const h2 = (logo.height / logo.width) * lw;
+    ctx.globalAlpha = 0.88;
+    ctx.drawImage(tint(logo, lw, h2, "#3e1550"), (W - lw) / 2, (H - h2) / 2, lw, h2);
+    ctx.globalAlpha = 1;
+  }
+  return c;
 }

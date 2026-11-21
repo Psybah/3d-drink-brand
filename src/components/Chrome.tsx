@@ -10,7 +10,6 @@ import {
   TiktokLogoIcon,
   WhatsappLogoIcon,
   XIcon,
-  XLogoIcon,
   ArrowUpRightIcon,
 } from "@phosphor-icons/react";
 import { SOCIALS, naira } from "@/lib/flavours";
@@ -37,31 +36,53 @@ export function TopNav() {
 }
 
 /* ------------------------------------------------------------------- dock */
+
+/** Notch outline: rounded top corners, sides slanting outwards, and bottom
+ *  corners that flare into the screen edge. One continuous path → no seams. */
+function notchPath(w: number, h: number) {
+  const s = 16; // outward slant of each side
+  const r = 18; // top corner radius
+  const f = 18; // bottom flare radius
+  const xl = (y: number) => f + s * (1 - y / h);
+  const xr = (y: number) => w - f - s * (1 - y / h);
+  const H = h + 2; // overshoot the screen edge so no hairline shows
+  return [
+    `M0 ${H}`,
+    `L0 ${h}`,
+    `Q${f} ${h} ${xl(h - f)} ${h - f}`,
+    `L${xl(r)} ${r}`,
+    `Q${f + s} 0 ${f + s + r} 0`,
+    `L${w - f - s - r} 0`,
+    `Q${w - f - s} 0 ${xr(r)} ${r}`,
+    `L${xr(h - f)} ${h - f}`,
+    `Q${w - f} ${h} ${w} ${h}`,
+    `L${w} ${H}`,
+    "Z",
+  ].join(" ");
+}
+
 export function Dock() {
   const ref = useRef<HTMLElement>(null);
+  const path = useRef<SVGPathElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
   const badge = useRef<HTMLSpanElement>(null);
   const count = useCart((s) => s.items.reduce((n, i) => n + i.qty, 0));
   const { menuOpen, setMenuOpen, setCartOpen, ready, bump } = useUI();
   const mounted = useMounted();
 
-  // tuck into the bottom edge while scrolling down, peek back out on scroll up / idle
   useEffect(() => {
-    let idle: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      const l = getLenis();
-      const el = ref.current;
-      if (!l || !el) return;
-      if (l.direction === 1 && l.velocity > 4 && l.scroll > 200 && !useUI.getState().menuOpen) {
-        el.classList.add("is-tucked");
-        clearTimeout(idle);
-        idle = setTimeout(() => el.classList.remove("is-tucked"), 700);
-      } else if (l.direction === -1) el.classList.remove("is-tucked");
+    const el = ref.current;
+    if (!el) return;
+    const draw = () => {
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      svg.current?.setAttribute("viewBox", `0 0 ${w} ${h + 2}`);
+      path.current?.setAttribute("d", notchPath(w, h));
     };
-    gsap.ticker.add(tick);
-    return () => {
-      gsap.ticker.remove(tick);
-      clearTimeout(idle);
-    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
 
   useEffect(() => {
@@ -71,11 +92,14 @@ export function Dock() {
 
   return (
     <nav ref={ref} className={`dock ${ready ? "" : "is-hidden"} ${menuOpen ? "is-open" : ""}`} aria-label="Main">
+      <svg ref={svg} className="dock__shape" aria-hidden preserveAspectRatio="none">
+        <path ref={path} />
+      </svg>
       <a className="icon-btn" href={SOCIALS.instagram} target="_blank" rel="noreferrer" aria-label="Instagram">
-        <InstagramLogoIcon size={21} weight="fill" />
+        <InstagramLogoIcon size={21} />
       </a>
       <a className="icon-btn" href={SOCIALS.tiktok} target="_blank" rel="noreferrer" aria-label="TikTok">
-        <TiktokLogoIcon size={20} weight="fill" />
+        <TiktokLogoIcon size={20} />
       </a>
       <a
         className="icon-btn"
@@ -84,7 +108,7 @@ export function Dock() {
         rel="noreferrer"
         aria-label="WhatsApp"
       >
-        <WhatsappLogoIcon size={21} weight="fill" />
+        <WhatsappLogoIcon size={21} />
       </a>
       <span className="dock__sep" />
       <button className="dock__menu" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen}>
@@ -96,7 +120,7 @@ export function Dock() {
       </button>
       <span className="dock__sep" />
       <button className="dock__cart" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${count} items`}>
-        <HandbagIcon size={19} weight="fill" />
+        <HandbagIcon size={20} />
         <span ref={badge} className="dock__count">
           {mounted ? count : 0}
         </span>
@@ -107,10 +131,10 @@ export function Dock() {
 
 /* ------------------------------------------------------------------- menu */
 const LINKS = [
-  { id: "flavours", label: "Flavours", em: "the" },
-  { id: "shop", label: "Shop", em: "the" },
-  { id: "combos", label: "Combos", em: "the" },
-  { id: "contact", label: "Contact", em: "" },
+  { id: "flavours", label: "Flavours" },
+  { id: "shop", label: "Shop" },
+  { id: "combos", label: "Combos" },
+  { id: "reviews", label: "Reviews" },
 ];
 
 export function Menu() {
@@ -145,7 +169,6 @@ export function Menu() {
                 }, 350);
               }}
             >
-              <small>0{i + 1}</small>
               <span className="mask">
                 <span style={{ transitionDelay: menuOpen ? `${0.25 + i * 0.07}s` : "0s" }}>
                   {i % 2 ? <em>{l.label}</em> : l.label}
@@ -155,16 +178,6 @@ export function Menu() {
           </li>
         ))}
       </ul>
-      <div className="menu__foot">
-        <span>Fresh-pressed · 350ml</span>
-        <span style={{ display: "flex", gap: 16 }}>
-          <a href={SOCIALS.instagram} target="_blank" rel="noreferrer">Instagram</a>
-          <a href={SOCIALS.tiktok} target="_blank" rel="noreferrer">TikTok</a>
-          <a href={SOCIALS.x} target="_blank" rel="noreferrer" aria-label="X">
-            <XLogoIcon size={16} weight="fill" />
-          </a>
-        </span>
-      </div>
     </div>
   );
 }
@@ -207,7 +220,7 @@ export function Cart() {
             Your cart<sup>{count}</sup>
           </h2>
           <button className="cart__close" onClick={() => setCartOpen(false)} aria-label="Close cart" tabIndex={cartOpen ? 0 : -1}>
-            <XIcon size={18} weight="bold" />
+            <XIcon size={18} />
           </button>
         </div>
         {list.length === 0 ? (
@@ -270,7 +283,7 @@ export function Cart() {
               </div>
               <p className="cart__note">Delivery is confirmed with you on WhatsApp.</p>
               <button className="btn" onClick={checkout} tabIndex={cartOpen ? 0 : -1}>
-                <WhatsappLogoIcon size={20} weight="fill" />
+                <WhatsappLogoIcon size={20} />
                 <Roll>Checkout on WhatsApp</Roll>
               </button>
             </div>
@@ -295,34 +308,3 @@ export function Toast() {
     </div>
   );
 }
-
-/* ----------------------------------------------------------------- cursor */
-export function Cursor() {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || window.matchMedia("(pointer: coarse)").matches) return;
-    const pos = { x: innerWidth / 2, y: innerHeight / 2 };
-    const cur = { ...pos };
-    const onMove = (e: PointerEvent) => {
-      pos.x = e.clientX;
-      pos.y = e.clientY;
-      const t = e.target as HTMLElement;
-      el.classList.toggle("is-hover", !!t.closest("a, button, [data-cursor]"));
-    };
-    const tick = (_: number, dt: number) => {
-      const k = 1 - Math.exp(-0.018 * dt);
-      cur.x += (pos.x - cur.x) * k;
-      cur.y += (pos.y - cur.y) * k;
-      el.style.transform = `translate3d(${cur.x}px, ${cur.y}px, 0)`;
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    gsap.ticker.add(tick);
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      gsap.ticker.remove(tick);
-    };
-  }, []);
-  return <div className="cursor" ref={ref} aria-hidden />;
-}
-

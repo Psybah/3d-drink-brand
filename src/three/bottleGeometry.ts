@@ -15,7 +15,7 @@ export const B = {
   NECK_TOP: 2.5,
   CAP_BOTTOM: 2.44,
   CAP_TOP: 2.76,
-  FILL: 2.02,
+  FILL: 2.27,
   LABEL_Y0: 0.26,
   LABEL_Y1: 1.78,
 };
@@ -62,18 +62,21 @@ function rrPoint(a: number, r: number, t: number, out: THREE.Vector2) {
   }
   const f = q > 0 ? s / q : 0;
   const H = Math.PI / 2;
+  // real PET panels are slightly convex: highlights become strips, not full-face flashes
+  const bulge = 0.026 * Math.min(1, e / (B.A - B.R));
+  const bow = (u: number) => (e > 0 ? bulge * (1 - (u / e) * (u / e)) : 0);
   let x = 0;
   let z = 0;
   switch (i) {
-    case 0: x = s; z = a; break;
+    case 0: x = s; z = a + bow(x); break;
     case 1: { const p = H - f * H; x = e + r * Math.cos(p); z = e + r * Math.sin(p); break; }
-    case 2: x = a; z = e - s; break;
+    case 2: z = e - s; x = a + bow(z); break;
     case 3: { const p = -f * H; x = e + r * Math.cos(p); z = -e + r * Math.sin(p); break; }
-    case 4: z = -a; x = e - s; break;
+    case 4: x = e - s; z = -a - bow(x); break;
     case 5: { const p = -H - f * H; x = -e + r * Math.cos(p); z = -e + r * Math.sin(p); break; }
-    case 6: x = -a; z = -e + s; break;
+    case 6: z = -e + s; x = -a - bow(z); break;
     case 7: { const p = -Math.PI - f * H; x = -e + r * Math.cos(p); z = e + r * Math.sin(p); break; }
-    default: z = a; x = -e + s;
+    default: x = -e + s; z = a + bow(x);
   }
   return out.set(x, z);
 }

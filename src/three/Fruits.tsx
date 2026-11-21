@@ -6,62 +6,43 @@ import * as THREE from "three";
 import type { Assets } from "@/lib/assets";
 import { FLAVOURS, type FruitKind } from "@/lib/flavours";
 import { FRUIT_SIDE, RING_HOLE, SHAPE_OF, traceOutline, type ShapeKind } from "@/lib/painters";
-import { clamp01, dwell, easeInOutCubic, scene } from "@/lib/scene";
+import { clamp01, dwell, smoothstep, scene } from "@/lib/scene";
 
 const CAM_Z = 14;
 
 interface Piece {
   kind: FruitKind;
-  /** normalised screen position (-1..1) */
   nx: number;
   ny: number;
   z: number;
-  /** radius as a fraction of viewport height */
   size: number;
   rot: [number, number, number];
   spin: [number, number, number];
-  /** -1 = hero group, 0..3 = flavour index */
   group: number;
 }
 
-const H = -1;
-
-// hand-placed compositions — kept clear of the bottle centre and the copy blocks
-const PIECES: Piece[] = [
-  // hero: a light scatter of everything
-  { kind: "watermelon", nx: -0.86, ny: 0.62, z: 2.5, size: 0.07, rot: [0.4, 0.3, 0.6], spin: [0.1, 0.2, 0.05], group: H },
-  { kind: "tangerine", nx: 0.84, ny: 0.55, z: 1.2, size: 0.06, rot: [0.9, -0.4, 0], spin: [0.15, 0.1, 0.1], group: H },
-  { kind: "leaf", nx: -0.62, ny: 0.86, z: -1.5, size: 0.05, rot: [0.2, 0.6, 1.2], spin: [0.2, 0.3, 0.1], group: H },
-  { kind: "pineapple", nx: 0.62, ny: -0.1, z: -2.5, size: 0.06, rot: [1.1, 0.2, 0.3], spin: [0.1, 0.15, 0.05], group: H },
-  { kind: "banana", nx: -0.7, ny: -0.05, z: -2, size: 0.045, rot: [0.6, 0.9, 0], spin: [0.2, 0.1, 0.15], group: H },
-  { kind: "cucumber", nx: 0.92, ny: -0.7, z: 3.5, size: 0.06, rot: [0.3, 1.0, 0.2], spin: [0.08, 0.12, 0.1], group: H },
-  { kind: "carrot", nx: -0.95, ny: -0.75, z: 3.2, size: 0.05, rot: [1.2, 0.2, 0.1], spin: [0.1, 0.2, 0.1], group: H },
+/** Four slices per flavour: two large ones peeking up from the bottom edge,
+ *  two small ones drifting near the top. Never more than four in view. */
+const SLOTS = [
+  { nx: -0.34, ny: -1.0, z: 2.4, size: 0.15, k: 0 },
+  { nx: 0.38, ny: -0.96, z: 1.6, size: 0.12, k: 1 },
+  { nx: -0.56, ny: 0.6, z: -2.6, size: 0.045, k: 1 },
+  { nx: 0.58, ny: 0.68, z: -2.2, size: 0.04, k: 0 },
 ];
 
-const LAYOUT: { nx: number; ny: number; z: number; size: number }[] = [
-  { nx: -0.78, ny: 0.62, z: 2.2, size: 0.085 },
-  { nx: 0.7, ny: 0.68, z: 0.8, size: 0.06 },
-  { nx: -0.42, ny: 0.4, z: -3, size: 0.05 },
-  { nx: 0.42, ny: 0.22, z: -2.4, size: 0.055 },
-  { nx: 0.9, ny: -0.05, z: 3.6, size: 0.075 },
-  { nx: -0.92, ny: -0.12, z: 3.4, size: 0.07 },
-  { nx: 0.3, ny: -0.42, z: -3.6, size: 0.045 },
-  { nx: -0.3, ny: 0.78, z: -1, size: 0.04 },
-];
-
+const PIECES: Piece[] = [];
 FLAVOURS.forEach((f, gi) => {
-  const kinds: FruitKind[] = [f.fruits[0], f.fruits[1], f.fruits[2], f.fruits[0], f.fruits[1], f.fruits[0], f.fruits[1], f.fruits[2]];
-  LAYOUT.forEach((l, k) => {
-    // mirror alternate flavours so each panel composes differently
-    const m = gi % 2 ? -1 : 1;
+  const kinds = f.fruits.filter((k) => k !== "leaf");
+  const m = gi % 2 ? -1 : 1;
+  SLOTS.forEach((s, si) => {
     PIECES.push({
-      kind: kinds[k],
-      nx: l.nx * m,
-      ny: l.ny,
-      z: l.z,
-      size: l.size * (kinds[k] === "watermelon" ? 1.15 : 1),
-      rot: [0.3 + k * 0.7, 0.5 + gi, k * 0.9],
-      spin: [0.08 + (k % 3) * 0.05, 0.12 + (k % 2) * 0.08, 0.05 + gi * 0.02],
+      kind: kinds[s.k] ?? kinds[0],
+      nx: s.nx * m,
+      ny: s.ny,
+      z: s.z,
+      size: s.size,
+      rot: [0.9 + si * 0.6, 0.4 + gi, si * 1.1],
+      spin: [0.06 + si * 0.03, 0.1 + (si % 2) * 0.06, 0.04],
       group: gi,
     });
   });
@@ -83,25 +64,15 @@ export default function Fruits({ assets }: { assets: Assets }) {
 
   const geos = useMemo(() => {
     const build = (kind: ShapeKind) => {
-      const thin = kind === "leaf";
       const g = new THREE.ExtrudeGeometry(makeShape(kind), {
-        depth: thin ? 0.02 : kind === "wedge" ? 0.36 : 0.16,
+        depth: kind === "wedge" ? 0.36 : 0.16,
         bevelEnabled: true,
-        bevelThickness: thin ? 0.01 : 0.05,
-        bevelSize: thin ? 0.01 : 0.045,
-        bevelSegments: thin ? 1 : 4,
-        curveSegments: 48,
+        bevelThickness: 0.05,
+        bevelSize: 0.045,
+        bevelSegments: 4,
+        curveSegments: 56,
       });
       g.center();
-      if (kind === "leaf") {
-        // gentle bend along the length
-        const p = g.attributes.position;
-        for (let i = 0; i < p.count; i++) {
-          const y = p.getY(i);
-          p.setZ(i, p.getZ(i) + y * y * 0.25 - Math.abs(p.getX(i)) * 0.2);
-        }
-        g.computeVertexNormals();
-      }
       return g;
     };
     return {
@@ -119,17 +90,22 @@ export default function Fruits({ assets }: { assets: Assets }) {
         new THREE.MeshPhysicalMaterial({
           map: assets.fruit[k],
           roughness: 0.42,
-          clearcoat: 0.7,
-          clearcoatRoughness: 0.25,
-          sheen: 0.4,
+          clearcoat: 0.6,
+          clearcoatRoughness: 0.3,
         }),
-        new THREE.MeshPhysicalMaterial({ color: FRUIT_SIDE[k], roughness: 0.55, clearcoat: 0.3 }),
+        new THREE.MeshPhysicalMaterial({ color: FRUIT_SIDE[k], roughness: 0.55, clearcoat: 0.25 }),
       ];
     });
     return out;
   }, [assets]);
 
-  const refs = useRef<(THREE.Mesh | null)[]>([]);
+  // one clone per piece when a real model is available
+  const models = useMemo(
+    () => PIECES.map((p) => assets.models[p.kind]?.clone(true) ?? null),
+    [assets],
+  );
+
+  const refs = useRef<(THREE.Group | null)[]>([]);
   const scales = useRef<number[]>(PIECES.map(() => 0));
 
   useFrame((state, rawDt) => {
@@ -137,44 +113,25 @@ export default function Fruits({ assets }: { assets: Assets }) {
     const t = state.clock.elapsedTime;
     const vp = state.viewport.getCurrentViewport(camera, [0, 0, 0]);
     const fe = dwell(scene.flav);
-    const heroOut = easeInOutCubic(scene.hero);
-    const shopIn = easeInOutCubic(scene.shopIn);
-    const inShop = scene.shopIn > 0.5 && scene.shopOut < 0.6;
-    const intro = clamp01(scene.intro * 1.4 - 0.2);
+    const inShowcase = smoothstep(0.45, 1, scene.hero) * (1 - smoothstep(0, 0.45, scene.shopIn));
     const narrow = Math.min(1, (vp.width / vp.height) * 1.25);
 
     PIECES.forEach((p, i) => {
       const m = refs.current[i];
       if (!m) return;
-      const par = 1 + p.z * 0.09; // nearer pieces travel faster (parallax)
-      let nx = p.nx;
-      let ny = p.ny;
-      let vis = 0;
-      let zOff = 0;
-
-      if (p.group === H) {
-        ny += heroOut * 2.6 * par;
-        vis = scene.hero < 1 ? intro : 0;
-      } else if (inShop) {
-        vis = p.group === (((Math.round(scene.shopIndex) % 4) + 4) % 4) ? 0.75 : 0;
-        zOff = -4.5;
-        nx *= 1.15;
-      } else {
-        nx += (p.group - fe) * 2 * par;
-        ny += (1 - heroOut) * -2.4 * par + shopIn * 2.6 * par;
-        vis = scene.hero > 0 && scene.shopIn < 1 && Math.abs(p.group - fe) < 1.4 ? 1 : 0;
-      }
-
-      const bob = Math.sin(t * 0.7 + i * 1.7) * 0.03;
-      const z = p.z + zOff;
-      const df = (CAM_Z - z) / CAM_Z;
-      m.position.set((nx * vp.width * df) / 2, ((ny + bob) * vp.height * df) / 2, z);
+      const d = p.group - fe;
+      const vis = clamp01(1 - Math.abs(d) * 1.8) * inShowcase;
+      // incoming slices rise from below, outgoing drift up and away
+      const nx = p.nx + d * 0.25 * Math.sign(p.nx);
+      const ny = p.ny - d * 0.5 + Math.sin(t * 0.7 + i * 1.7) * 0.025;
+      const df = (CAM_Z - p.z) / CAM_Z;
+      m.position.set((nx * vp.width * df) / 2, (ny * vp.height * df) / 2, p.z);
       m.rotation.set(
-        p.rot[0] + t * p.spin[0],
+        p.rot[0] + t * p.spin[0] + d * 0.8,
         p.rot[1] + t * p.spin[1],
         p.rot[2] + Math.sin(t * p.spin[2] * 3) * 0.3,
       );
-      scales.current[i] = THREE.MathUtils.damp(scales.current[i], vis, 5, dt);
+      scales.current[i] = THREE.MathUtils.damp(scales.current[i], vis, 6, dt);
       const s = scales.current[i] * p.size * vp.height * narrow;
       m.scale.setScalar(Math.max(s, 1e-4));
       m.visible = scales.current[i] > 0.01;
@@ -184,13 +141,13 @@ export default function Fruits({ assets }: { assets: Assets }) {
   return (
     <>
       {PIECES.map((p, i) => (
-        <mesh
-          key={i}
-          ref={(el) => void (refs.current[i] = el)}
-          geometry={geos[SHAPE_OF[p.kind]]}
-          material={mats[p.kind]}
-          visible={false}
-        />
+        <group key={i} ref={(el) => void (refs.current[i] = el)} visible={false}>
+          {models[i] ? (
+            <primitive object={models[i]!} />
+          ) : (
+            <mesh geometry={geos[SHAPE_OF[p.kind]]} material={mats[p.kind]} />
+          )}
+        </group>
       ))}
     </>
   );

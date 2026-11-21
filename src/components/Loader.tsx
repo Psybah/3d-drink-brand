@@ -71,7 +71,7 @@ export default function Loader({ onAssets }: { onAssets: (a: Assets) => void }) 
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img ref={logo} className="loader__logo" src="/brand/logo-white.png" alt="Pomona" />
       <div className="loader__meta">
-        <p className="eyebrow">Pressing fresh fruit…</p>
+        <span />
         <div className="loader__count" aria-hidden>
           <Digit value={+s[0]} />
           <Digit value={+s[1]} />

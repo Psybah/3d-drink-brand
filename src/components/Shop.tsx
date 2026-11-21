@@ -1,15 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { ArrowLeftIcon, ArrowRightIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FLAVOURS, naira } from "@/lib/flavours";
 import { scene } from "@/lib/scene";
 import { useUI } from "@/lib/store";
-import { addFlavour } from "@/lib/cart-actions";
-import { Roll } from "./ui";
+import { AddToCart } from "./ui";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -18,7 +17,7 @@ export default function Shop() {
   const name = useRef<HTMLDivElement>(null);
   const sel = useUI((s) => s.shopIndex);
   const setSel = useUI((s) => s.setShopIndex);
-  const [qty, setQty] = useState(1);
+  const dir = useRef(0);
   const f = FLAVOURS[sel];
 
   useGSAP(
@@ -29,25 +28,17 @@ export default function Shop() {
         end: "top top",
         onUpdate: (s) => (scene.shopIn = s.progress),
       });
+      // hold the lineup on screen for a while so it can't be scrolled past
       ScrollTrigger.create({
         trigger: root.current,
-        start: "bottom bottom",
-        end: "bottom top",
-        onUpdate: (s) => (scene.shopOut = s.progress),
-      });
-      gsap.from(".shop__head > *", {
-        yPercent: 60,
-        opacity: 0,
-        duration: 1.2,
-        ease: "expo.out",
-        stagger: 0.08,
-        scrollTrigger: { trigger: root.current, start: "top 55%" },
+        start: "top top",
+        end: () => `+=${window.innerHeight * 0.9}`,
+        pin: true,
+        anticipatePin: 1,
       });
     },
     { scope: root },
   );
-
-  const dir = useRef(0);
 
   /** rotate the 3D ring along the shortest path */
   const go = useCallback(
@@ -62,7 +53,6 @@ export default function Shop() {
       gsap.to(scene, { shopIndex: base + delta, duration: 1.1, ease: "expo.out", overwrite: true });
       dir.current = delta;
       setSel(next);
-      setQty(1);
     },
     [setSel],
   );
@@ -76,9 +66,9 @@ export default function Shop() {
       { yPercent: d > 0 ? 110 : -110, rotate: d > 0 ? 8 : -8 },
       { yPercent: 0, rotate: 0, duration: 0.9, ease: "expo.out", stagger: 0.018 },
     );
+    gsap.fromTo(".shop__sub, .shop__row", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.05 });
   }, [sel]);
 
-  // keyboard when the shop is on screen
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (scene.shopIn < 0.8 || scene.shopOut > 0.3) return;
@@ -90,7 +80,6 @@ export default function Shop() {
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
-  // swipe
   const start = useRef<number | null>(null);
 
   return (
@@ -99,14 +88,11 @@ export default function Shop() {
       id="shop"
       ref={root}
       aria-label="Shop"
-      style={{ ["--shop-bg" as string]: f.bg, ["--shop-deep" as string]: f.deep }}
+      style={{ ["--shop-deep" as string]: f.deep }}
     >
-      <div className="shop__head ui">
-        <p className="eyebrow">The lineup · 0{sel + 1}/04</p>
-        <h2 className="display">
-          Choose your <em>pour</em>
-        </h2>
-      </div>
+      <h2 className="shop__head display ui">
+        Choose your <em>pour</em>
+      </h2>
 
       <div
         className="shop__stage"
@@ -118,32 +104,16 @@ export default function Shop() {
           start.current = null;
         }}
       >
-        <button className="shop__zone shop__zone--l" aria-label="Previous flavour" onClick={() => go(-1)} data-cursor />
-        <button className="shop__zone shop__zone--r" aria-label="Next flavour" onClick={() => go(1)} data-cursor />
+        <button className="shop__zone shop__zone--l" aria-label="Previous flavour" onClick={() => go(-1)} />
+        <button className="shop__zone shop__zone--r" aria-label="Next flavour" onClick={() => go(1)} />
       </div>
 
       <button className="shop__arrow shop__arrow--l" onClick={() => go(-1)} aria-label="Previous flavour">
-        <ArrowLeftIcon size={22} weight="bold" />
+        <ArrowLeftIcon size={20} />
       </button>
       <button className="shop__arrow shop__arrow--r" onClick={() => go(1)} aria-label="Next flavour">
-        <ArrowRightIcon size={22} weight="bold" />
+        <ArrowRightIcon size={20} />
       </button>
-
-      <div className="shop__swatches ui">
-        <p className="eyebrow">Flavour</p>
-        <div className="swatches" role="group" aria-label="Flavours">
-          {FLAVOURS.map((x, i) => (
-            <button
-              key={x.id}
-              className="swatch"
-              style={{ ["--c" as string]: x.liquid }}
-              aria-pressed={i === sel}
-              aria-label={x.name}
-              onClick={() => go(null, i)}
-            />
-          ))}
-        </div>
-      </div>
 
       <div className="shop__info ui">
         <div className="shop__name display" ref={name} aria-live="polite">
@@ -153,24 +123,10 @@ export default function Shop() {
             </span>
           ))}
         </div>
-        <p className="shop__sub">
-          {f.ingredients.join(" + ")} · {f.kind}
-        </p>
-        <div className="shop__row">
-          <span className="price">{naira(f.price * qty)}</span>
-          <div className="qty">
-            <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">
-              <MinusIcon size={14} weight="bold" />
-            </button>
-            <span>{qty}</span>
-            <button onClick={() => setQty((q) => Math.min(24, q + 1))} aria-label="Increase quantity">
-              <PlusIcon size={14} weight="bold" />
-            </button>
-          </div>
-          <button className="btn" onClick={() => addFlavour(f, qty)}>
-            <PlusIcon size={16} weight="bold" />
-            <Roll>Add to cart</Roll>
-          </button>
+        <p className="shop__sub">{f.ingredients.join(" & ")}</p>
+        <div className="shop__row" style={{ ["--deep" as string]: f.deep }}>
+          <span className="price">{naira(f.price)}</span>
+          <AddToCart flavour={f.id} />
         </div>
       </div>
     </section>

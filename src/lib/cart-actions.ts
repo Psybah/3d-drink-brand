@@ -8,7 +8,7 @@ export function addFlavour(f: Flavour, qty = 1) {
     { kind: "single", title: f.name, subtitle: `${f.ingredients.join(" & ")} · ${f.volume}`, flavours: [f.id], unitPrice: f.price },
     qty,
   );
-  useUI.getState().showToast(`${qty > 1 ? `${qty} × ` : ""}${f.name} added`, f.liquid);
+  useUI.getState().showToast(`${f.name} added`, f.liquid);
 }
 
 export function addCombo(c: Combo, flavours: FlavourId[]) {

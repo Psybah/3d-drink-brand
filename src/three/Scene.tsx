@@ -34,7 +34,7 @@ export default function Scene({ assets }: { assets: Assets }) {
         <Lightformer form="rect" intensity={0.6} color="#c7a6ff" position={[0, -5, 2]} rotation-x={-Math.PI / 2} scale={[10, 4, 1]} />
       </Environment>
       <ambientLight intensity={0.45} />
-      <directionalLight position={[3, 6, 7]} intensity={1.7} color="#fff6ec" />
+      <directionalLight position={[4, 7, 5]} intensity={1.5} color="#fff6ec" />
       <directionalLight position={[-6, 2, -4]} intensity={1.1} color="#ffd6c0" />
       <Bottles assets={assets} />
       <Fruits assets={assets} />

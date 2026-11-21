@@ -14,6 +14,8 @@ export function startLenis() {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   lenis = new Lenis({ lerp: reduce ? 1 : 0.1, wheelMultiplier: 0.95, touchMultiplier: 1.4 });
   lenis.on("scroll", ScrollTrigger.update);
+  // dev-only handle for automated visual checks
+  if (process.env.NODE_ENV !== "production") (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
   const raf = (t: number) => lenis?.raf(t * 1000);
   gsap.ticker.add(raf);
   gsap.ticker.lagSmoothing(0);
