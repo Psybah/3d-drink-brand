@@ -69,7 +69,7 @@ export default function Hero() {
 
   return (
     <section className="hero" id="top" ref={root} aria-label="Pomona">
-      <h1 className="hero__title display">
+      <h1 className="hero__title display display--heavy">
         <span className="mask">
           <span>Squeezed at dawn,</span>
         </span>

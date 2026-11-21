@@ -27,8 +27,8 @@ const TAU = Math.PI * 2;
 
 /* ------------------------------------------------------------------ label */
 
-export const LABEL_W = 640;
-export const LABEL_H = 1008;
+const LABEL_W = 640;
+const LABEL_H = 1008;
 
 function tint(img: CanvasImageSource, w: number, h: number, color: string) {
   const [c, ctx] = mk(w, h);
@@ -202,9 +202,9 @@ export function paintLabel(
   ctx.lineTo(W / 2 + 60, 336);
   ctx.stroke();
 
-  ctx.font = `900 62px ${fonts.display}`;
+  ctx.font = `400 66px ${fonts.display}`;
   ctx.fillText(f.ingredients[0], W / 2, 430);
-  ctx.font = `italic 900 54px ${fonts.display}`;
+  ctx.font = `400 54px ${fonts.display}`;
   ctx.fillText(`& ${f.ingredients[1].toLowerCase()}`, W / 2, 500);
 
   illustration(ctx, f, W / 2 - 50, 740, 120);

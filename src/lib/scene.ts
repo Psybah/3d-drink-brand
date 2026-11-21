@@ -15,14 +15,12 @@ export const scene = {
   shopOut: 0,
   /** 0 → 1 pinned combos progress */
   combo: 0,
-  /** 0 → 1 footer entering */
+  /** 0 → 1 carton closes and leaves (end of the bundles pin) */
   outro: 0,
   /** shop selection (integer target, animated in 3D) */
   shopIndex: 0,
   /** pointer in -1..1 */
   pointer: { x: 0, y: 0 },
-  /** is the user touching / on a small screen */
-  mobile: false,
 };
 
 export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);

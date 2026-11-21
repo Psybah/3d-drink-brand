@@ -20,7 +20,7 @@ export const B = {
   LABEL_Y1: 1.78,
 };
 export const BOTTLE_HEIGHT = B.CAP_TOP;
-export const CENTER_Y = B.CAP_TOP / 2;
+const CENTER_Y = B.CAP_TOP / 2;
 
 const SEG = 176;
 
@@ -29,7 +29,7 @@ function smooth(t: number) {
   return t * t * (3 - 2 * t);
 }
 
-export function shapeAt(y: number): { a: number; r: number } {
+function shapeAt(y: number): { a: number; r: number } {
   const { A, R, BODY_TOP, SHOULDER_TOP, NECK_A } = B;
   if (y < 0.08) {
     const t = y / 0.08;

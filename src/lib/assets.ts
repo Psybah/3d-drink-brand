@@ -21,8 +21,6 @@ export interface Assets {
 }
 
 let cache: Promise<Assets> | null = null;
-let current: Assets | null = null;
-export const getAssets = () => current;
 
 function cssFont(varName: string, fallback: string) {
   const v = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
@@ -43,12 +41,11 @@ export function loadAssets(onProgress?: (p: number) => void): Promise<Assets> {
     };
 
     // read the concrete next/font families (custom props holding var() can't be used by canvas)
-    const display = `Gooper, ${cssFont("--font-cooper", "Georgia")}, serif`;
+    const display = `${cssFont("--font-chewy", "system-ui")}, sans-serif`;
     const sans = `${cssFont("--font-outfit", "system-ui")}, sans-serif`;
     try {
       await Promise.all([
-        document.fonts.load(`900 64px ${display}`),
-        document.fonts.load(`italic 900 56px ${display}`),
+        document.fonts.load(`400 64px ${display}`),
         document.fonts.load(`600 22px ${sans}`),
       ]);
     } catch {
@@ -84,8 +81,7 @@ export function loadAssets(onProgress?: (p: number) => void): Promise<Assets> {
     speckle.repeat.set(3, 4);
     await step();
 
-    current = { labels, shadow, speckle, kraft, cartonFace, cartonLid };
-    return current;
+    return { labels, shadow, speckle, kraft, cartonFace, cartonLid };
   })();
   return cache;
 }

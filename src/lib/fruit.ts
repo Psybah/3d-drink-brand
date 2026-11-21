@@ -35,15 +35,15 @@ export const FRUIT_SETS: FruitSprite[][] = [
   [
     { src: f("carrot-1"), ...BL, rot: -10 },
     { src: f("pineapple-1"), ...BR, rot: 14, flip: true },
-    { src: f("carrot-3"), ...T1, rot: 20, flip: true },
-    { src: f("pineapple-2"), ...T2, rot: -24 },
+    { src: f("pineapple-2"), ...T1, rot: -24 },
+    { src: f("carrot-3"), ...T2, rot: 20, flip: true },
   ],
   // tangy — cucumber & tangerine
   [
     { src: f("cucumber-1"), ...BL, rot: 8 },
     { src: f("orange-1"), ...BR, rot: -16, flip: true },
-    { src: f("cucumber-2"), ...T1, w: 6, rot: -8 },
-    { src: f("tangerine-2"), ...T2, w: 6, rot: 16, flip: true },
+    { src: f("tangerine-2"), ...T1, w: 6, rot: -16 },
+    { src: f("cucumber-2"), ...T2, w: 6, rot: 8, flip: true },
   ],
   // bliss — banana & pineapple
   [

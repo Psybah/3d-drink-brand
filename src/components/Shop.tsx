@@ -66,7 +66,7 @@ export default function Shop() {
       { yPercent: d > 0 ? 110 : -110, rotate: d > 0 ? 8 : -8 },
       { yPercent: 0, rotate: 0, duration: 0.9, ease: "expo.out", stagger: 0.018 },
     );
-    gsap.fromTo(".shop__sub, .shop__row", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.05 });
+    gsap.fromTo(".shop__row", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.05 });
   }, [sel]);
 
   useEffect(() => {
@@ -123,7 +123,6 @@ export default function Shop() {
             </span>
           ))}
         </div>
-        <p className="shop__sub">{f.ingredients.join(" & ")}</p>
         <div className="shop__row" style={{ ["--deep" as string]: f.deep }}>
           <span className="price">{naira(f.price)}</span>
           <AddToCart flavour={f.id} />

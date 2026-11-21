@@ -48,6 +48,12 @@ export default function Flavours() {
         const o = smoothstep(0.55, 1, scene.hero) * (1 - smoothstep(0, 0.35, scene.shopIn));
         el.style.opacity = String(o);
         el.style.visibility = o < 0.01 ? "hidden" : "visible";
+        // the name/description fade out before the shop copy scrolls in (no overlap)
+        const t = 1 - smoothstep(0, 0.22, scene.shopIn);
+        if (root.current) {
+          root.current.style.opacity = String(t);
+          root.current.style.visibility = t < 0.01 ? "hidden" : "visible";
+        }
       };
       gsap.ticker.add(fadeWords);
       ScrollTrigger.create({
@@ -71,7 +77,7 @@ export default function Flavours() {
     <>
     <div className="flv__words" ref={wordsRef} aria-hidden>
       {FLAVOURS.map((f) => (
-        <span key={f.id} className="flv__word display">
+        <span key={f.id} className="flv__word display display--heavy">
           {f.word}
         </span>
       ))}

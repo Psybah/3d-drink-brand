@@ -9,6 +9,7 @@ import {
   PlusIcon,
   TiktokLogoIcon,
   WhatsappLogoIcon,
+  TrashIcon,
   XIcon,
   XLogoIcon,
   ArrowUpRightIcon,
@@ -162,17 +163,17 @@ export function Menu() {
         ))}
       </ul>
       <div className="menu__socials">
-        <a href={SOCIALS.instagram} target="_blank" rel="noreferrer" tabIndex={menuOpen ? 0 : -1}>
-          <InstagramLogoIcon size={20} /> Instagram
+        <a href={SOCIALS.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" tabIndex={menuOpen ? 0 : -1}>
+          <InstagramLogoIcon size={24} />
         </a>
-        <a href={SOCIALS.tiktok} target="_blank" rel="noreferrer" tabIndex={menuOpen ? 0 : -1}>
-          <TiktokLogoIcon size={20} /> TikTok
+        <a href={SOCIALS.tiktok} target="_blank" rel="noreferrer" aria-label="TikTok" tabIndex={menuOpen ? 0 : -1}>
+          <TiktokLogoIcon size={24} />
         </a>
-        <a href={`https://wa.me/${SOCIALS.whatsappNumber}`} target="_blank" rel="noreferrer" tabIndex={menuOpen ? 0 : -1}>
-          <WhatsappLogoIcon size={20} /> WhatsApp
+        <a href={`https://wa.me/${SOCIALS.whatsappNumber}`} target="_blank" rel="noreferrer" aria-label="WhatsApp" tabIndex={menuOpen ? 0 : -1}>
+          <WhatsappLogoIcon size={24} />
         </a>
-        <a href={SOCIALS.x} target="_blank" rel="noreferrer" tabIndex={menuOpen ? 0 : -1}>
-          <XLogoIcon size={18} /> X
+        <a href={SOCIALS.x} target="_blank" rel="noreferrer" aria-label="X" tabIndex={menuOpen ? 0 : -1}>
+          <XLogoIcon size={22} />
         </a>
       </div>
     </div>
@@ -265,8 +266,8 @@ export function Cart() {
                   <div className="cart__price">
                     {naira(i.unitPrice * i.qty)}
                     <br />
-                    <button className="cart__remove" onClick={() => remove(i.key)}>
-                      Remove
+                    <button className="cart__remove" onClick={() => remove(i.key)} aria-label={`Delete ${i.title}`}>
+                      <TrashIcon size={14} /> Delete
                     </button>
                   </div>
                 </li>

@@ -18,8 +18,6 @@ export interface Flavour {
   deep: string;
   /** label print ink on the bottle */
   ink: string;
-  /** edge glow tints */
-  glow: [string, string];
 }
 
 export const FLAVOURS: Flavour[] = [
@@ -37,7 +35,6 @@ export const FLAVOURS: Flavour[] = [
     bg: "#eaa9b3",
     deep: "#4f0c20",
     ink: "#f8e9ec",
-    glow: ["#ff6f8e", "#b3204a"],
   },
   {
     id: "tropical",
@@ -53,7 +50,6 @@ export const FLAVOURS: Flavour[] = [
     bg: "#f6b97c",
     deep: "#6e2c06",
     ink: "#2b1404",
-    glow: ["#ffb347", "#f0701d"],
   },
   {
     id: "tangy",
@@ -69,7 +65,6 @@ export const FLAVOURS: Flavour[] = [
     bg: "#d2db7f",
     deep: "#3f4710",
     ink: "#1d2006",
-    glow: ["#e6f26b", "#ff9b2f"],
   },
   {
     id: "bliss",
@@ -85,7 +80,6 @@ export const FLAVOURS: Flavour[] = [
     bg: "#cbbbe6",
     deep: "#35195a",
     ink: "#2a2030",
-    glow: ["#b99cff", "#ffe08a"],
   },
 ];
 
@@ -94,16 +88,14 @@ export const FLAVOUR_BY_ID = Object.fromEntries(FLAVOURS.map((f) => [f.id, f])) 
   Flavour
 >;
 
-export type ComboId = "duo" | "trio" | "box";
+type ComboId = "duo" | "trio" | "box";
 
 export interface Combo {
   id: ComboId;
   name: string;
-  tagline: string;
   description: string;
   /** NOTE: placeholder pricing — confirm with the brand */
   price: number;
-  slots: number;
   /** fixed contents (box) — duo/trio are mix & match */
   fixed?: FlavourId[];
 }
@@ -112,26 +104,20 @@ export const COMBOS: Combo[] = [
   {
     id: "duo",
     name: "The Duo",
-    tagline: "Any two, your way",
     description: "Pick two flavours for a perfect pair. Made for sharing, or not.",
     price: 4800,
-    slots: 2,
   },
   {
     id: "trio",
     name: "The Trio",
-    tagline: "Three's the charm",
     description: "Three bottles, three moods. Mix and match from the full lineup.",
     price: 7000,
-    slots: 3,
   },
   {
     id: "box",
     name: "The Box",
-    tagline: "All four + a smoothie",
     description: "Every flavour in the lineup plus an extra Liquid bliss, packed in our signature box.",
     price: 13000,
-    slots: 5,
     fixed: ["red", "tropical", "tangy", "bliss", "bliss"],
   },
 ];

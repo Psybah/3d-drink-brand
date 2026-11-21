@@ -28,10 +28,8 @@ Floating slices are real photo cut-outs in `public/fruit/*.webp`, composed per f
 
 ## Fonts
 
-Display face is **Gooper** (commercial — Kyle Benson / Future Fonts). It's used automatically when
-installed locally; to ship it, add the licensed `.woff2` to `public/fonts` and extend the
-`@font-face` at the top of `src/app/globals.css`. Bundled fallback: **Cooper Black** (SIL OFL,
-`src/app/fonts/`, licence in `Cooper-OFL.txt`).
+Display: **Chewy** (Google Fonts, via `next/font`). The hero headline and the giant flavour words
+get an extra stroke (`.display--heavy`) for a heavier weight. Body: **Outfit**.
 
 ## To finish before launch
 

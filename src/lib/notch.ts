@@ -1,5 +1,5 @@
 /** Shared notch geometry for the dock and the cards that wrap around it. */
-export const NOTCH = { slant: 16, radius: 18, flare: 18 };
+const NOTCH = { slant: 16, radius: 18, flare: 18 };
 
 /** Dock outline: rounded top corners, sides slanting outwards, bottom flares. */
 export function dockPath(w: number, h: number) {
