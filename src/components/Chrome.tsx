@@ -14,7 +14,7 @@ import {
   XLogoIcon,
   ArrowUpRightIcon,
 } from "@phosphor-icons/react";
-import { SOCIALS, naira } from "@/lib/flavours";
+import { SOCIALS, WHATSAPP_ENQUIRY, naira } from "@/lib/flavours";
 import { getLenis, scrollToEl } from "@/lib/smooth";
 import { useCart, useUI } from "@/lib/store";
 import { dockPath } from "@/lib/notch";
@@ -82,7 +82,7 @@ export function Dock() {
       </a>
       <a
         className="icon-btn dock__social"
-        href={`https://wa.me/${SOCIALS.whatsappNumber}`}
+        href={WHATSAPP_ENQUIRY}
         target="_blank"
         rel="noreferrer"
         aria-label="WhatsApp"
@@ -169,7 +169,7 @@ export function Menu() {
         <a href={SOCIALS.tiktok} target="_blank" rel="noreferrer" aria-label="TikTok" tabIndex={menuOpen ? 0 : -1}>
           <TiktokLogoIcon size={24} />
         </a>
-        <a href={`https://wa.me/${SOCIALS.whatsappNumber}`} target="_blank" rel="noreferrer" aria-label="WhatsApp" tabIndex={menuOpen ? 0 : -1}>
+        <a href={WHATSAPP_ENQUIRY} target="_blank" rel="noreferrer" aria-label="WhatsApp" tabIndex={menuOpen ? 0 : -1}>
           <WhatsappLogoIcon size={24} />
         </a>
         <a href={SOCIALS.x} target="_blank" rel="noreferrer" aria-label="X" tabIndex={menuOpen ? 0 : -1}>

@@ -33,6 +33,12 @@ installed; to ship it, add the licensed `.woff2` to `public/fonts` and extend th
 top of `src/app/globals.css`. Bundled fallback: **Cooper** (SIL OFL, `src/app/fonts/`) — Medium for
 headings, Black for the hero and giant flavour words. Body: **Outfit**.
 
+## Review photos
+
+Stand-in photos in `public/reviews/` come from Wikimedia Commons and need visible attribution
+(CC BY / CC BY-SA, cropped) — credits are listed in `PHOTO_CREDITS` in `src/lib/reviews.ts`.
+Replace them with real customer photos (with consent) before launch.
+
 ## To finish before launch
 
 - **Reviews** in `src/lib/reviews.ts` are placeholders — swap in real quotes (optional `photo` per card).

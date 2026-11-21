@@ -129,5 +129,11 @@ export const SOCIALS = {
   instagram: "https://instagram.com/",
   tiktok: "https://tiktok.com/",
   x: "https://x.com/",
-  whatsappNumber: "2340000000000",
+  /** 07014541564 in international format */
+  whatsappNumber: "2347014541564",
 };
+
+/** WhatsApp link from the dock / menu: an enquiry about buying the site. */
+export const WHATSAPP_ENQUIRY = `https://wa.me/${SOCIALS.whatsappNumber}?text=${encodeURIComponent(
+  "Hi! I just saw the Pomona juice site you built and I'd love to buy it (or get one like it). Can we talk?",
+)}`;

@@ -73,6 +73,9 @@ export default function Testimonials() {
     <section className="testi" id="reviews" ref={root} aria-label="Reviews">
       <h2 className="testi__title display">
         <span className="mask">
+          <span>
+            Overheard at the <em>fridge</em>
+          </span>
         </span>
       </h2>
 
@@ -120,7 +123,6 @@ export default function Testimonials() {
                   <img className="coverflow__fruit coverflow__fruit--b" src={`/fruit/${rv.fruits[1]}.webp`} alt="" draggable={false} />
                 </>
               )}
-              <span className="coverflow__tag">{f.name}</span>
             </button>
           );
         })}
@@ -130,6 +132,7 @@ export default function Testimonials() {
         <blockquote className="display">“{r.quote}”</blockquote>
         <figcaption>{r.name}</figcaption>
       </figure>
+
     </section>
   );
 }

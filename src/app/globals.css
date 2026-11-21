@@ -116,9 +116,12 @@ img {
   font-style: italic;
   color: var(--em, currentColor);
 }
-/* heavy only for the hero headline and the giant flavour words */
+/* heavy for the giant flavour words; bold (between medium and black) for the hero */
 .display--heavy {
   font-weight: 900;
+}
+.display--heavy-bold {
+  font-weight: 700;
 }
 
 /* masked line reveal */
@@ -799,10 +802,10 @@ html[data-nav="dark"] .topnav .logo-main {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(58% 62% at 50% 112%, rgba(247, 156, 64, 0.5), rgba(247, 156, 64, 0) 72%),
-    radial-gradient(38% 46% at 12% 104%, rgba(140, 24, 56, 0.22), rgba(140, 24, 56, 0) 70%),
-    radial-gradient(38% 46% at 88% 104%, rgba(93, 37, 112, 0.24), rgba(93, 37, 112, 0) 70%),
-    radial-gradient(70% 50% at 50% -10%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%);
+    radial-gradient(95% 125% at 50% 104%, rgba(247, 146, 50, 0.72) 0%, rgba(248, 172, 96, 0.42) 38%, rgba(250, 196, 140, 0.14) 62%, rgba(250, 196, 140, 0) 80%),
+    radial-gradient(52% 90% at 6% 100%, rgba(140, 24, 56, 0.3), rgba(140, 24, 56, 0) 72%),
+    radial-gradient(52% 90% at 94% 100%, rgba(93, 37, 112, 0.32), rgba(93, 37, 112, 0) 72%),
+    radial-gradient(70% 45% at 50% -12%, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 70%);
 }
 .hero__title {
   z-index: 1;
@@ -1150,7 +1153,7 @@ html[data-nav="dark"] .topnav .logo-main {
   position: relative;
   z-index: 4;
   min-height: 100lvh;
-  padding: clamp(110px, 16vh, 170px) 0 clamp(60px, 10vh, 110px);
+  padding: clamp(150px, 21vh, 220px) 0 clamp(60px, 10vh, 110px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1174,7 +1177,7 @@ html[data-nav="dark"] .topnav .logo-main {
   display: grid;
   place-items: center;
   perspective: 1100px;
-  transform-style: preserve-3d;
+  /* no preserve-3d: cards stay hit-testable even when pushed back in Z */
   touch-action: pan-y;
 }
 .coverflow__card {
@@ -1184,7 +1187,7 @@ html[data-nav="dark"] .topnav .logo-main {
   border-radius: 24px;
   overflow: hidden;
   background: linear-gradient(160deg, var(--bg) 0%, color-mix(in oklab, var(--bg) 72%, var(--deep)) 100%);
-  box-shadow: 0 30px 60px -30px rgba(40, 10, 30, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  box-shadow: 0 18px 36px -28px rgba(40, 10, 30, 0.3);
   transform: translateX(calc(var(--o) * var(--cw) * 0.52))
     translateZ(calc(var(--abs) * -60px))
     rotateY(calc(clamp(-1, var(--o), 1) * -38deg))
@@ -1194,12 +1197,14 @@ html[data-nav="dark"] .topnav .logo-main {
 }
 .coverflow__card.is-active {
   transform: translateZ(60px) scale(1.08);
-  box-shadow: 0 40px 80px -30px rgba(40, 10, 30, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  box-shadow: 0 24px 44px -30px rgba(40, 10, 30, 0.35);
 }
 .coverflow__photo {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  pointer-events: none;
+  user-select: none;
 }
 .coverflow__fruit {
   position: absolute;
@@ -1218,19 +1223,6 @@ html[data-nav="dark"] .topnav .logo-main {
   bottom: 18%;
   transform: rotate(18deg);
 }
-.coverflow__tag {
-  position: absolute;
-  left: 14px;
-  bottom: 14px;
-  padding: 6px 12px;
-  border-radius: 100px;
-  background: rgba(255, 255, 255, 0.75);
-  color: var(--deep);
-  font-size: 12px;
-  font-weight: 600;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
 .testi__quote {
   margin: clamp(28px, 5vh, 48px) auto 0;
   max-width: min(640px, 88vw);
@@ -1241,6 +1233,18 @@ html[data-nav="dark"] .topnav .logo-main {
   font-size: clamp(24px, 2.4vw, 36px);
   line-height: 1.15;
   color: var(--ink);
+}
+.testi__credits {
+  margin-top: auto;
+  padding: 40px var(--gutter) 0;
+  font-size: 11px;
+  color: var(--ink-soft);
+  opacity: 0.7;
+  text-align: center;
+}
+.testi__credits a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .testi__quote figcaption {
   margin-top: 14px;
