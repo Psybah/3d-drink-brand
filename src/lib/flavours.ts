@@ -1,15 +1,5 @@
 export type FlavourId = "red" | "tropical" | "tangy" | "bliss";
 
-export type FruitKind =
-  | "watermelon"
-  | "beet"
-  | "carrot"
-  | "pineapple"
-  | "tangerine"
-  | "cucumber"
-  | "banana"
-  | "leaf";
-
 export interface Flavour {
   id: FlavourId;
   name: string;
@@ -30,7 +20,6 @@ export interface Flavour {
   ink: string;
   /** edge glow tints */
   glow: [string, string];
-  fruits: FruitKind[];
 }
 
 export const FLAVOURS: Flavour[] = [
@@ -49,7 +38,6 @@ export const FLAVOURS: Flavour[] = [
     deep: "#4f0c20",
     ink: "#f8e9ec",
     glow: ["#ff6f8e", "#b3204a"],
-    fruits: ["watermelon", "beet", "leaf"],
   },
   {
     id: "tropical",
@@ -66,7 +54,6 @@ export const FLAVOURS: Flavour[] = [
     deep: "#6e2c06",
     ink: "#2b1404",
     glow: ["#ffb347", "#f0701d"],
-    fruits: ["carrot", "pineapple", "leaf"],
   },
   {
     id: "tangy",
@@ -83,7 +70,6 @@ export const FLAVOURS: Flavour[] = [
     deep: "#3f4710",
     ink: "#1d2006",
     glow: ["#e6f26b", "#ff9b2f"],
-    fruits: ["tangerine", "cucumber", "leaf"],
   },
   {
     id: "bliss",
@@ -100,7 +86,6 @@ export const FLAVOURS: Flavour[] = [
     deep: "#35195a",
     ink: "#2a2030",
     glow: ["#b99cff", "#ffe08a"],
-    fruits: ["banana", "pineapple", "leaf"],
   },
 ];
 

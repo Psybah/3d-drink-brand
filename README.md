@@ -14,30 +14,23 @@ npm run build
 | Flavours, combos, prices, social links | `src/lib/flavours.ts` |
 | Bottle model (procedural PET bottle) | `src/three/bottleGeometry.ts` |
 | 3D choreography (hero fan → showcase → shop ring → combos/box) | `src/three/Bottles.tsx` |
-| Floating fruit | `src/three/Fruits.tsx` |
-| Labels, fruit slices, droplets (canvas-painted textures) | `src/lib/painters.ts` |
+| Floating fruit (photo cut-outs) | `src/components/FruitLayer.tsx`, `src/lib/fruit.ts` |
+| Labels, carton, shadows (canvas-painted textures) | `src/lib/painters.ts` |
 | Scroll → 3D bridge | `src/lib/scene.ts` (written by ScrollTriggers, read in `useFrame`) |
 | Sections | `src/components/*` |
 | Page background colour blending | `src/components/Experience.tsx` (driver) |
 
-## Real fruit models (optional)
+## Fruit photos
 
-The floating slices are procedural by default. To use real models, download the GLB/glTF from Sketchfab
-(free account needed), save them in `public/models/`, and list them in `public/models/manifest.json`:
-
-```json
-{ "watermelon": "watermelon.glb", "pineapple": "pineapple.glb", "tangerine": "tangerine.glb",
-  "cucumber": "cucumber.glb", "banana": "banana.glb", "carrot": "carrot.glb", "beet": "beet.glb" }
-```
-
-Each model is auto-centred and scaled to match. Anything not listed falls back to the procedural slice.
-CC-BY models need an attribution credit on the site.
+Floating slices are real photo cut-outs in `public/fruit/*.webp`, composed per flavour in
+`src/lib/fruit.ts` (position, size, rotation, flip). To add a fruit: drop a transparent
+`.webp` in `public/fruit/` and reference it there.
 
 ## To finish before launch
 
-- **Gooper font** is commercial and not bundled. Drop the licensed `.woff2` files in `public/fonts`
-  and add them to the `@font-face` at the top of `src/app/globals.css`. Fraunces is the fallback.
+- **Watermelon photo**: the red flavour currently uses beetroot only — add a clean (unwatermarked,
+  licensed) watermelon cut-out to `public/fruit/` and reference it in `src/lib/fruit.ts`.
+- **Fruit photo licences**: confirm you hold rights to the stock photos used for the cut-outs.
 - **Combo prices** (Duo ₦4,800 / Trio ₦7,000 / Box ₦13,000) are placeholders.
 - **Social handles + WhatsApp number** in `SOCIALS` are placeholders. Checkout sends the order to WhatsApp.
 - Copy is placeholder brand voice — review it.
-- **Reviews** in `src/components/Testimonials.tsx` are placeholders — swap in real customer quotes.

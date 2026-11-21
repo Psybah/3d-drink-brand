@@ -15,6 +15,7 @@ import {
 import { SOCIALS, naira } from "@/lib/flavours";
 import { getLenis, scrollToEl } from "@/lib/smooth";
 import { useCart, useUI } from "@/lib/store";
+import { dockPath } from "@/lib/notch";
 import { BottleIcon, Roll } from "./ui";
 
 /** true only on the client (cart lives in localStorage) */
@@ -37,37 +38,13 @@ export function TopNav() {
 
 /* ------------------------------------------------------------------- dock */
 
-/** Notch outline: rounded top corners, sides slanting outwards, and bottom
- *  corners that flare into the screen edge. One continuous path → no seams. */
-function notchPath(w: number, h: number) {
-  const s = 16; // outward slant of each side
-  const r = 18; // top corner radius
-  const f = 18; // bottom flare radius
-  const xl = (y: number) => f + s * (1 - y / h);
-  const xr = (y: number) => w - f - s * (1 - y / h);
-  const H = h + 2; // overshoot the screen edge so no hairline shows
-  return [
-    `M0 ${H}`,
-    `L0 ${h}`,
-    `Q${f} ${h} ${xl(h - f)} ${h - f}`,
-    `L${xl(r)} ${r}`,
-    `Q${f + s} 0 ${f + s + r} 0`,
-    `L${w - f - s - r} 0`,
-    `Q${w - f - s} 0 ${xr(r)} ${r}`,
-    `L${xr(h - f)} ${h - f}`,
-    `Q${w - f} ${h} ${w} ${h}`,
-    `L${w} ${H}`,
-    "Z",
-  ].join(" ");
-}
-
 export function Dock() {
   const ref = useRef<HTMLElement>(null);
   const path = useRef<SVGPathElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const badge = useRef<HTMLSpanElement>(null);
   const count = useCart((s) => s.items.reduce((n, i) => n + i.qty, 0));
-  const { menuOpen, setMenuOpen, setCartOpen, ready, bump } = useUI();
+  const { menuOpen, setMenuOpen, cartOpen, setCartOpen, ready, bump } = useUI();
   const mounted = useMounted();
 
   useEffect(() => {
@@ -77,7 +54,7 @@ export function Dock() {
       const w = el.offsetWidth;
       const h = el.offsetHeight;
       svg.current?.setAttribute("viewBox", `0 0 ${w} ${h + 2}`);
-      path.current?.setAttribute("d", notchPath(w, h));
+      path.current?.setAttribute("d", dockPath(w, h));
     };
     draw();
     const ro = new ResizeObserver(draw);
@@ -119,7 +96,12 @@ export function Dock() {
         <Roll>{menuOpen ? "Close" : "Menu"}</Roll>
       </button>
       <span className="dock__sep" />
-      <button className="dock__cart" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${count} items`}>
+      <button
+        className="dock__cart"
+        onClick={() => setCartOpen(!cartOpen)}
+        aria-expanded={cartOpen}
+        aria-label={`${cartOpen ? "Close" : "Open"} cart, ${count} items`}
+      >
         <HandbagIcon size={20} />
         <span ref={badge} className="dock__count">
           {mounted ? count : 0}
@@ -134,7 +116,7 @@ const LINKS = [
   { id: "flavours", label: "Flavours" },
   { id: "shop", label: "Shop" },
   { id: "combos", label: "Combos" },
-  { id: "reviews", label: "Reviews" },
+  { id: "contact", label: "Contact" },
 ];
 
 export function Menu() {

@@ -15,8 +15,8 @@ import Hero from "./Hero";
 import Flavours from "./Flavours";
 import Shop from "./Shop";
 import Combos from "./Combos";
-import Testimonials from "./Testimonials";
 import Footer from "./Footer";
+import FruitLayer from "./FruitLayer";
 
 const Scene = dynamic(() => import("@/three/Scene"), { ssr: false });
 
@@ -78,7 +78,9 @@ export default function Experience() {
         root.style.setProperty("--glow-o", showcase ? "0.32" : "0");
         lastGlow = glow;
       }
-      const nav = scene.shopOut > 0.6 && scene.outro < 0.5 ? "dark" : "light";
+      // white logo while the purple bundles card sits under it
+      const card = document.getElementById("combos")?.getBoundingClientRect();
+      const nav = card && card.top < 40 && card.bottom > 60 ? "dark" : "light";
       if (nav !== lastNav) {
         root.dataset.nav = nav;
         lastNav = nav;
@@ -106,6 +108,7 @@ export default function Experience() {
       <Loader onAssets={setAssets} />
       <div className="page-bg" aria-hidden />
       <div className="edge-glow" aria-hidden />
+      <FruitLayer />
       {assets && <Scene assets={assets} />}
       <div className="grain" aria-hidden />
       <TopNav />
@@ -118,7 +121,6 @@ export default function Experience() {
         <Flavours />
         <Shop />
         <Combos />
-        <Testimonials />
       </main>
       <Footer />
     </>

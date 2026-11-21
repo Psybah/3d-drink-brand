@@ -355,8 +355,8 @@ export default function Bottles({ assets }: { assets: Assets }) {
     const bs = box.current;
     const D0 = THREE.MathUtils.damp;
     if (scene.outro > 0) {
-      bs.lid = 1 - smoothstep(0.02, 0.3, scene.outro);
-      bs.k = 1 - smoothstep(0.3, 0.72, scene.outro);
+      bs.lid = 1 - smoothstep(0.0, 0.4, scene.outro);
+      bs.k = 1 - smoothstep(0.45, 0.95, scene.outro);
     } else if (scene.shopOut >= 1 && step === 2) {
       bs.k = D0(bs.k, 1, 5, dt);
       bs.lid = D0(bs.lid, bs.k > 0.85 ? 1 : 0, 3.2, dt);
@@ -370,8 +370,6 @@ export default function Bottles({ assets }: { assets: Assets }) {
     bs.e.setFromQuaternion(bs.bq, "XYZ");
     const boxScale = sb * kEase;
     boxPos.y += (1 - bs.k) * 0.06 * vh;
-    // ride up with the bundles card as the page scrolls on (outro spans 0.65 of a screen)
-    boxPos.y += scene.outro * 0.65 * vh;
 
     const comboL = (i: number, o: Target, st: number) => {
       const floor = (portrait ? -0.06 : -0.25) * vh + comboOffsetY;
@@ -420,7 +418,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
       o.rz = bs.e.z;
       o.s = Math.max(boxScale, 0.0001);
       o.ground = 0;
-      o.k = 14;
+      o.k = drop.current.v[i] > 0.02 || scene.outro > 0 ? 1e4 : 9;
       o.flavour = COMBOS[2].fixed![i];
       return o;
     };
@@ -605,7 +603,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
         ))}
         {/* lid hinges at the back edge: open behind the bottles, closes flat over them */}
         <group ref={lid} position={[0, h, -l / 2]}>
-          <mesh position={[0, 0, l / 2]} material={[carton.outer, carton.outer, carton.outer, carton.lidFace, carton.edge, carton.edge]}>
+          <mesh position={[0, 0, l / 2]} material={[carton.outer, carton.outer, carton.lidFace, carton.lidFace, carton.edge, carton.edge]}>
             <boxGeometry args={[w + t, 0.04, l + t]} />
           </mesh>
         </group>

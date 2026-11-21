@@ -9,6 +9,7 @@ import { COMBOS, FLAVOURS, FLAVOUR_BY_ID, naira } from "@/lib/flavours";
 import { scene } from "@/lib/scene";
 import { useUI } from "@/lib/store";
 import { addCombo } from "@/lib/cart-actions";
+import { cardPath } from "@/lib/notch";
 import { Roll } from "./ui";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -16,6 +17,31 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 export default function Combos() {
   const root = useRef<HTMLElement>(null);
   const card = useRef<HTMLDivElement>(null);
+  const cardSvg = useRef<SVGSVGElement>(null);
+  const cardPathEl = useRef<SVGPathElement>(null);
+
+  // purple card: 8px gap all round, dipping around the dock with the same gap
+  useEffect(() => {
+    const sec = root.current;
+    const dock = document.querySelector<HTMLElement>(".dock");
+    if (!sec) return;
+    const draw = () => {
+      const W = sec.clientWidth;
+      const H = sec.clientHeight;
+      const g = parseFloat(getComputedStyle(sec).getPropertyValue("--card-gap")) || 8;
+      const R = W < 820 ? 24 : 32;
+      cardSvg.current?.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      cardPathEl.current?.setAttribute(
+        "d",
+        cardPath(W, H, g, R, dock?.offsetWidth ?? 360, dock?.offsetHeight ?? 66),
+      );
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(sec);
+    if (dock) ro.observe(dock);
+    return () => ro.disconnect();
+  }, []);
   const { comboStep, setComboStep, duo, trio, setSlot } = useUI();
   const combo = COMBOS[comboStep];
   const picks = combo.id === "duo" ? duo : combo.id === "trio" ? trio : combo.fixed!;
@@ -32,12 +58,15 @@ export default function Combos() {
       ScrollTrigger.create({
         trigger: root.current,
         start: "top top",
-        end: () => `+=${window.innerHeight * 2.6}`,
+        end: () => `+=${window.innerHeight * 3.3}`,
         pin: true,
         anticipatePin: 1,
         onUpdate: (s) => {
-          scene.combo = s.progress;
-          const step = s.progress < 0.34 ? 0 : s.progress < 0.67 ? 1 : 2;
+          // 0–0.82: duo → trio → box; 0.82–1: carton closes and leaves (outro)
+          const p = Math.min(1, s.progress / 0.82);
+          scene.combo = p;
+          scene.outro = Math.max(0, (s.progress - 0.82) / 0.18);
+          const step = p < 0.34 ? 0 : p < 0.67 ? 1 : 2;
           if (step !== useUI.getState().comboStep) setComboStep(step);
         },
       });
@@ -57,7 +86,9 @@ export default function Combos() {
 
   return (
     <section className="combos" id="combos" ref={root} aria-label="Combos">
-      <div className="combos__card" aria-hidden />
+      <svg className="combos__card" ref={cardSvg} aria-hidden>
+        <path ref={cardPathEl} />
+      </svg>
       <div className="combos__col ui">
         <h2 className="display">
           Better <em>together</em>

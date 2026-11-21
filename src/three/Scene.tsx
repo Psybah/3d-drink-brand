@@ -6,7 +6,6 @@ import { useState } from "react";
 import * as THREE from "three";
 import type { Assets } from "@/lib/assets";
 import Bottles from "./Bottles";
-import Fruits from "./Fruits";
 
 export default function Scene({ assets }: { assets: Assets }) {
   const [dpr, setDpr] = useState(1.5);
@@ -37,7 +36,6 @@ export default function Scene({ assets }: { assets: Assets }) {
       <directionalLight position={[4, 7, 5]} intensity={1.5} color="#fff6ec" />
       <directionalLight position={[-6, 2, -4]} intensity={1.1} color="#ffd6c0" />
       <Bottles assets={assets} />
-      <Fruits assets={assets} />
     </Canvas>
   );
 }
