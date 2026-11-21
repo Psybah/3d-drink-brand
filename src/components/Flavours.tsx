@@ -5,17 +5,18 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { FLAVOURS, naira } from "@/lib/flavours";
-import { dwell, scene } from "@/lib/scene";
+import { dwell, scene, smoothstep } from "@/lib/scene";
 import { AddToCart } from "./ui";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 export default function Flavours() {
   const root = useRef<HTMLElement>(null);
+  const wordsRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
-      const words = gsap.utils.toArray<HTMLElement>(".flv__word", root.current);
+      const words = gsap.utils.toArray<HTMLElement>(".flv__word", wordsRef.current);
       const infos = gsap.utils.toArray<HTMLElement>(".flv__info", root.current);
       const buys = gsap.utils.toArray<HTMLElement>(".flv__buy", root.current);
 
@@ -41,6 +42,15 @@ export default function Flavours() {
       };
 
       render(0);
+      // the word layer lives behind the 3D canvas; fade it with the section
+      const fadeWords = () => {
+        const el = wordsRef.current;
+        if (!el) return;
+        const o = smoothstep(0.55, 1, scene.hero) * (1 - smoothstep(0, 0.35, scene.shopIn));
+        el.style.opacity = String(o);
+        el.style.visibility = o < 0.01 ? "hidden" : "visible";
+      };
+      gsap.ticker.add(fadeWords);
       ScrollTrigger.create({
         trigger: root.current,
         start: "top top",
@@ -53,17 +63,21 @@ export default function Flavours() {
           render(scene.flav);
         },
       });
+      return () => gsap.ticker.remove(fadeWords);
     },
     { scope: root },
   );
 
   return (
-    <section className="flavours" id="flavours" ref={root} aria-label="Flavours">
+    <>
+    <div className="flv__words" ref={wordsRef} aria-hidden>
       {FLAVOURS.map((f) => (
-        <span key={f.id} className="flv__word display" aria-hidden>
+        <span key={f.id} className="flv__word display">
           {f.word}
         </span>
       ))}
+    </div>
+    <section className="flavours" id="flavours" ref={root} aria-label="Flavours">
       {FLAVOURS.map((f) => (
         <div key={f.id} className="flv__info" style={{ color: f.deep }}>
           <h3 className="display">{f.name}</h3>
@@ -77,5 +91,6 @@ export default function Flavours() {
         </div>
       ))}
     </section>
+    </>
   );
 }

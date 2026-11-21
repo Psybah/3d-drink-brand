@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import gsap from "gsap";
 import { COMBOS, FLAVOURS, FLAVOUR_BY_ID, type FlavourId } from "@/lib/flavours";
-import { clamp01, dwell, easeInOutCubic, easeOutExpo, lerp, scene } from "@/lib/scene";
+import { clamp01, dwell, easeInOutCubic, easeOutExpo, lerp, scene, smoothstep } from "@/lib/scene";
 import { useUI } from "@/lib/store";
 import type { Assets } from "@/lib/assets";
 import { BOTTLE_HEIGHT, makeBottleGeometries } from "./bottleGeometry";
@@ -59,12 +59,11 @@ const wrap = (v: number, n: number) => {
 };
 
 /** Kraft carton (bottle units). Bottles lie side by side, labels up. */
-const BOX = { slot: 1.1, w: 5 * 1.1 + 0.14, l: 3.1, h: 0.72, t: 0.05 };
+const BOX = { slot: 1.1, w: 5 * 1.1 + 0.14, l: 3.1, h: 1.12, t: 0.05 };
 const BOX_ROT = new THREE.Euler(0.98, -0.5, 0.06);
 const BOX_Q = new THREE.Quaternion().setFromEuler(BOX_ROT);
 const LYING_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
-const BOTTLE_IN_BOX_Q = BOX_Q.clone().multiply(LYING_Q);
-const BOTTLE_IN_BOX_E = new THREE.Euler().setFromQuaternion(BOTTLE_IN_BOX_Q, "XYZ");
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 interface Inst {
   pos: THREE.Vector3;
@@ -121,6 +120,27 @@ export default function Bottles({ assets }: { assets: Assets }) {
       blendDstAlpha: THREE.OneFactor,
       depthWrite: false,
     });
+    // fresnel rim: the clear plastic reads at its silhouette instead of disappearing
+    const rim = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { uStrength: { value: 0.6 }, uBase: { value: 0.05 } },
+      vertexShader: `
+        varying vec3 vN; varying vec3 vV;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vN = normalize(normalMatrix * normal);
+          vV = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform float uStrength; uniform float uBase;
+        varying vec3 vN; varying vec3 vV;
+        void main() {
+          float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+          gl_FragColor = vec4(1.0, 1.0, 1.0, pow(f, 2.4) * uStrength + uBase);
+        }`,
+    });
     const cap = new THREE.MeshPhysicalMaterial({
       color: "#121014",
       roughness: 0.4,
@@ -133,7 +153,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
       depthWrite: false,
       opacity: 0,
     });
-    return { shell, cap, shadow };
+    return { shell, rim, cap, shadow };
   }, [assets]);
 
   const per = useMemo(
@@ -189,10 +209,10 @@ export default function Bottles({ assets }: { assets: Assets }) {
   const lid = useRef<THREE.Group>(null);
 
   const drop = useRef({ v: [0, 0, 0, 0, 0], step: -1 });
-  const box = useRef({ y: -20, lid: 0 });
+  const box = useRef({ k: 0, lid: 0, q: new THREE.Quaternion(), bq: new THREE.Quaternion(), e: new THREE.Euler() });
 
   const scratch = useMemo(
-    () => ({ a: T(), b: T(), out: T(), v: new THREE.Vector3(), color: new THREE.Color() }),
+    () => ({ a: T(), b: T(), out: T(), v: new THREE.Vector3(), q: new THREE.Quaternion(), color: new THREE.Color() }),
     [],
   );
 
@@ -229,7 +249,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
           0: 1, 1: 1, 2: 1, 3: 1, 4: 1,
           duration: 1.1,
           ease: "bounce.out",
-          delay: 0.5,
+          delay: 1.0,
           stagger: 0.12,
         } as gsap.TweenVars);
       }
@@ -330,6 +350,29 @@ export default function Bottles({ assets }: { assets: Assets }) {
     const sb = Math.min(comboBase * 0.95, (vw * (portrait ? 0.62 : 0.3)) / BOX.w);
     const boxPos = scratch.v.set(comboOffsetX, (portrait ? 0.04 : -0.06) * vh + comboOffsetY, 0).clone();
 
+    // carton life-cycle: pop in → lid opens → bottles drop in.
+    // exit: lid closes over the bottles, then the carton twirls and shrinks away.
+    const bs = box.current;
+    const D0 = THREE.MathUtils.damp;
+    if (scene.outro > 0) {
+      bs.lid = 1 - smoothstep(0.02, 0.3, scene.outro);
+      bs.k = 1 - smoothstep(0.3, 0.72, scene.outro);
+    } else if (scene.shopOut >= 1 && step === 2) {
+      bs.k = D0(bs.k, 1, 5, dt);
+      bs.lid = D0(bs.lid, bs.k > 0.85 ? 1 : 0, 3.2, dt);
+    } else {
+      bs.lid = D0(bs.lid, 0, 4.5, dt);
+      if (bs.lid < 0.12) bs.k = D0(bs.k, 0, 5, dt);
+    }
+    const kEase = 1 - Math.pow(1 - bs.k, 3);
+    bs.q.copy(BOX_Q).multiply(scratch.q.setFromAxisAngle(Y_AXIS, (1 - bs.k) * 1.1));
+    bs.bq.copy(bs.q).multiply(LYING_Q);
+    bs.e.setFromQuaternion(bs.bq, "XYZ");
+    const boxScale = sb * kEase;
+    boxPos.y += (1 - bs.k) * 0.06 * vh;
+    // ride up with the bundles card as the page scrolls on (outro spans 0.65 of a screen)
+    boxPos.y += scene.outro * 0.65 * vh;
+
     const comboL = (i: number, o: Target, st: number) => {
       const floor = (portrait ? -0.06 : -0.25) * vh + comboOffsetY;
       o.rx = 0;
@@ -340,9 +383,19 @@ export default function Bottles({ assets }: { assets: Assets }) {
       if (st === 0 || st === 1) {
         const n = st === 0 ? 2 : 3;
         const sel = st === 0 ? ui.duo : ui.trio;
-        if (i >= n) return hidden(i, o, sel[0] ?? "red");
         const c = i - (n - 1) / 2;
         const s = comboBase * (st === 0 ? 1.08 : 1);
+        if (i >= n) {
+          // unused bottles shrink away in place instead of sinking off-screen
+          o.x = comboOffsetX + c * 1.22 * s;
+          o.y = floor + (s * BOTTLE_HEIGHT) / 2;
+          o.z = -1;
+          o.ry = 0;
+          o.s = 0.0001;
+          o.ground = 0;
+          o.flavour = sel[0] ?? "red";
+          return o;
+        }
         o.x = comboOffsetX + c * 1.22 * s;
         o.z = st === 1 && c === 0 ? 0.5 : 0;
         o.y = floor + (s * BOTTLE_HEIGHT) / 2 + Math.sin(time + i) * 0.02;
@@ -358,14 +411,14 @@ export default function Bottles({ assets }: { assets: Assets }) {
         BOX.t + 0.5 + (1 - drop.current.v[i]) * 3.4,
         0.05,
       );
-      local.multiplyScalar(sb).applyQuaternion(BOX_Q).add(boxPos);
+      local.multiplyScalar(boxScale).applyQuaternion(bs.q).add(boxPos);
       o.x = local.x;
       o.y = local.y;
       o.z = local.z;
-      o.rx = BOTTLE_IN_BOX_E.x;
-      o.ry = BOTTLE_IN_BOX_E.y;
-      o.rz = BOTTLE_IN_BOX_E.z;
-      o.s = sb;
+      o.rx = bs.e.x;
+      o.ry = bs.e.y;
+      o.rz = bs.e.z;
+      o.s = Math.max(boxScale, 0.0001);
       o.ground = 0;
       o.k = 14;
       o.flavour = COMBOS[2].fixed![i];
@@ -385,9 +438,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
 
       let tgt: Target;
       if (scene.outro > 0) {
-        comboL(i, a, 2);
-        tgt = a;
-        tgt.y += easeInOutCubic(scene.outro) * vh * 1.4;
+        tgt = comboL(i, a, 2); // stay in the carton; it closes and shrinks away
       } else if (scene.shopOut >= 1) {
         tgt = comboL(i, a, step);
       } else if (scene.shopOut > 0) {
@@ -481,16 +532,11 @@ export default function Bottles({ assets }: { assets: Assets }) {
     /* ---------------- carton ---------------- */
     const bx = boxRef.current;
     if (bx) {
-      const inBox = scene.shopOut >= 1 && step === 2;
-      let ty = inBox || scene.outro > 0 ? boxPos.y : -vh * 1.4;
-      if (scene.outro > 0) ty += easeInOutCubic(scene.outro) * vh * 1.4;
-      box.current.y = THREE.MathUtils.damp(box.current.y, ty, inBox ? 5 : 7, dt);
-      box.current.lid = THREE.MathUtils.damp(box.current.lid, inBox ? 1 : 0, 3.2, dt);
-      bx.position.set(boxPos.x, box.current.y, boxPos.z);
-      bx.quaternion.copy(BOX_Q);
-      bx.scale.setScalar(sb);
-      bx.visible = box.current.y > -vh * 1.3;
-      if (lid.current) lid.current.rotation.x = lerp(-0.2, -1.92, box.current.lid);
+      bx.position.copy(boxPos);
+      bx.quaternion.copy(bs.q);
+      bx.scale.setScalar(Math.max(boxScale, 0.0001));
+      bx.visible = bs.k > 0.01;
+      if (lid.current) lid.current.rotation.x = -1.92 * bs.lid;
     }
   });
 
@@ -506,6 +552,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
           <group ref={(el) => void (groups.current[i] = el)}>
             <group ref={(el) => void (spinners.current[i] = el)}>
               <mesh geometry={geo.liquid} material={per[i].liquid} renderOrder={1} />
+              <mesh geometry={geo.shell} material={shared.rim} renderOrder={2} />
               <mesh geometry={geo.shell} material={shared.shell} renderOrder={3} />
               <mesh geometry={geo.label} material={per[i].label} renderOrder={4} />
               <mesh geometry={geo.cap} material={shared.cap} />
@@ -556,7 +603,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
             <boxGeometry args={[0.03, h * 0.84, l - t]} />
           </mesh>
         ))}
-        {/* lid hinges at the back edge and stands open behind the bottles */}
+        {/* lid hinges at the back edge: open behind the bottles, closes flat over them */}
         <group ref={lid} position={[0, h, -l / 2]}>
           <mesh position={[0, 0, l / 2]} material={[carton.outer, carton.outer, carton.outer, carton.lidFace, carton.edge, carton.edge]}>
             <boxGeometry args={[w + t, 0.04, l + t]} />

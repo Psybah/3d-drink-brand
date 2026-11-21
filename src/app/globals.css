@@ -789,8 +789,23 @@ html[data-nav="dark"] .topnav .logo-main {
 /* -------------------------------------------------------------- flavours */
 .flavours {
   position: relative;
+  z-index: 4; /* copy sits above the 3D fruit */
   height: 100lvh;
   overflow: hidden;
+  pointer-events: none;
+}
+.flavours .flv__info,
+.flavours .flv__buy {
+  pointer-events: auto;
+}
+/* giant words: fixed layer behind the canvas */
+.flv__words {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  visibility: hidden;
 }
 .flv__word {
   position: absolute;
@@ -1019,6 +1034,13 @@ html[data-nav="dark"] .topnav .logo-main {
   color: var(--cream);
   overflow: hidden;
 }
+/* inset purple card with margin all round */
+.combos__card {
+  position: absolute;
+  inset: 14px 14px calc(var(--dock-h) + 14px);
+  border-radius: 32px;
+  background: var(--accent);
+}
 .combos__col {
   position: absolute;
   left: var(--gutter);
@@ -1026,10 +1048,18 @@ html[data-nav="dark"] .topnav .logo-main {
   transform: translateY(-50%);
   width: min(34vw, 420px);
 }
+.combos__col {
+  left: calc(var(--gutter) + 28px);
+}
 .combos__col h2 {
   font-size: clamp(34px, 3.4vw, 54px);
   white-space: nowrap;
-  margin-bottom: 26px;
+  margin-bottom: 34px;
+}
+.combo-card h3 {
+  font-size: clamp(22px, 1.8vw, 28px);
+  margin-bottom: 6px;
+  white-space: nowrap;
 }
 .tabs {
   position: relative;
@@ -1350,12 +1380,17 @@ html[data-nav="dark"] .topnav .logo-main {
     width: auto;
     right: var(--gutter);
   }
+  .combos__col {
+    left: calc(var(--gutter) + 12px);
+    right: calc(var(--gutter) + 12px);
+  }
+  .combos__card {
+    inset: 10px 10px calc(var(--dock-h) + 10px);
+    border-radius: 24px;
+  }
   .combos__col h2,
   .combo-card p {
     display: none;
-  }
-  .tabs {
-    margin-bottom: 10px;
   }
   .slots,
   .picks {

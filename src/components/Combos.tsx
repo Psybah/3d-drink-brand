@@ -8,19 +8,13 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { COMBOS, FLAVOURS, FLAVOUR_BY_ID, naira } from "@/lib/flavours";
 import { scene } from "@/lib/scene";
 import { useUI } from "@/lib/store";
-import { getLenis } from "@/lib/smooth";
 import { addCombo } from "@/lib/cart-actions";
 import { Roll } from "./ui";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-const STOPS = [0.16, 0.5, 0.86];
-
 export default function Combos() {
   const root = useRef<HTMLElement>(null);
-  const st = useRef<ScrollTrigger | null>(null);
-  const tabs = useRef<HTMLDivElement>(null);
-  const ink = useRef<HTMLSpanElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const { comboStep, setComboStep, duo, trio, setSlot } = useUI();
   const combo = COMBOS[comboStep];
@@ -35,7 +29,7 @@ export default function Combos() {
         end: "top top",
         onUpdate: (s) => (scene.shopOut = s.progress),
       });
-      st.current = ScrollTrigger.create({
+      ScrollTrigger.create({
         trigger: root.current,
         start: "top top",
         end: () => `+=${window.innerHeight * 2.6}`,
@@ -52,11 +46,6 @@ export default function Combos() {
   );
 
   useEffect(() => {
-    const btn = tabs.current?.querySelectorAll("button")[comboStep];
-    if (btn && ink.current) {
-      ink.current.style.width = `${btn.offsetWidth}px`;
-      ink.current.style.transform = `translateX(${btn.offsetLeft}px)`;
-    }
     if (card.current) {
       gsap.fromTo(
         card.current.children,
@@ -66,28 +55,15 @@ export default function Combos() {
     }
   }, [comboStep]);
 
-  const goStep = (i: number) => {
-    const s = st.current;
-    if (!s) return;
-    getLenis()?.scrollTo(s.start + (s.end - s.start) * STOPS[i], { duration: 1.4 });
-  };
-
   return (
     <section className="combos" id="combos" ref={root} aria-label="Combos">
+      <div className="combos__card" aria-hidden />
       <div className="combos__col ui">
         <h2 className="display">
           Better <em>together</em>
         </h2>
-        <div className="tabs" role="tablist" ref={tabs}>
-          <span className="tabs__ink" ref={ink} />
-          {COMBOS.map((c, i) => (
-            <button key={c.id} role="tab" aria-selected={i === comboStep} onClick={() => goStep(i)}>
-              {c.name.replace("The ", "")}
-            </button>
-          ))}
-        </div>
-
         <div className="combo-card" ref={card}>
+          <h3 className="display">{combo.name}</h3>
           <p>{combo.description}</p>
 
           {combo.fixed ? (

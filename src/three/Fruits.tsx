@@ -21,13 +21,13 @@ interface Piece {
   group: number;
 }
 
-/** Four slices per flavour: two large ones peeking up from the bottom edge,
- *  two small ones drifting near the top. Never more than four in view. */
+/** Four slices per flavour: two in full view low on either side of the bottle,
+ *  two small ones close together near the top. Never more than four in view. */
 const SLOTS = [
-  { nx: -0.34, ny: -1.0, z: 2.4, size: 0.15, k: 0 },
-  { nx: 0.38, ny: -0.96, z: 1.6, size: 0.12, k: 1 },
-  { nx: -0.56, ny: 0.6, z: -2.6, size: 0.045, k: 1 },
-  { nx: 0.58, ny: 0.68, z: -2.2, size: 0.04, k: 0 },
+  { nx: -0.6, ny: -0.22, z: 1.6, size: 0.095, k: 0 },
+  { nx: 0.62, ny: -0.3, z: 1.2, size: 0.085, k: 1 },
+  { nx: -0.2, ny: 0.7, z: -2.4, size: 0.04, k: 1 },
+  { nx: 0.22, ny: 0.76, z: -2.0, size: 0.035, k: 0 },
 ];
 
 const PIECES: Piece[] = [];

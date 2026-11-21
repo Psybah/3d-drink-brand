@@ -40,8 +40,7 @@ export default function Experience() {
     const root = document.documentElement;
     const hex = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
     const CREAM = hex("#f6f0e7");
-    const ACCENT = hex("#5d2570");
-    const BGS = FLAVOURS.map((f) => hex(f.bg));
+        const BGS = FLAVOURS.map((f) => hex(f.bg));
     const mixc = (a: number[], b: number[], t: number) => a.map((v, k) => v + (b[k] - v) * t);
     const ease = (t: number) => t * t * (3 - 2 * t);
     const cur = [...CREAM];
@@ -51,8 +50,8 @@ export default function Experience() {
     const drive = (_t: number, dtMs: number) => {
       const shopBg = BGS[((Math.round(scene.shopIndex) % 4) + 4) % 4];
       let target: number[];
-      if (scene.outro > 0) target = mixc(ACCENT, CREAM, ease(scene.outro));
-      else if (scene.shopOut > 0) target = mixc(shopBg, ACCENT, ease(scene.shopOut));
+      if (scene.outro > 0) target = CREAM;
+      else if (scene.shopOut > 0) target = mixc(shopBg, CREAM, ease(scene.shopOut));
       else if (scene.shopIn > 0) target = mixc(BGS[3], shopBg, ease(scene.shopIn));
       else if (scene.hero < 1) target = mixc(CREAM, BGS[0], ease(scene.hero));
       else {
