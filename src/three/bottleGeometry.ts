@@ -2,89 +2,82 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /**
- * Square PET juice bottle, modelled procedurally:
- * rounded-square cross-section lofted along a profile that morphs into a
- * round neck through an S-curved shoulder. Units: body is 1.0 wide.
+ * Round PET yogurt-drink bottle, modelled procedurally: a circular cross-section
+ * lofted along a profile with a rounded base, tall body, domed shoulder, a short
+ * wide neck and a flat, wide ribbed cap. Units: the body is 1.0 across.
+ * Two sizes share the same shoulder/neck/cap and differ in body height.
  */
-export const B = {
-  A: 0.5, // body half width
-  R: 0.15, // corner radius
-  BODY_TOP: 1.86,
-  SHOULDER_TOP: 2.3,
-  NECK_A: 0.185,
-  NECK_TOP: 2.5,
-  CAP_BOTTOM: 2.44,
-  CAP_TOP: 2.76,
-  FILL: 2.27,
-  LABEL_Y0: 0.26,
-  LABEL_Y1: 1.78,
+export type BottleSize = "500" | "250";
+
+interface Spec {
+  A: number; // body radius
+  BASE: number; // height of the rounded base edge
+  BODY_TOP: number;
+  SHOULDER_TOP: number;
+  NECK_A: number;
+  NECK_TOP: number;
+  CAP_BOTTOM: number;
+  CAP_TOP: number;
+  CAP_R: number;
+  LABEL_Y0: number;
+  LABEL_Y1: number;
+}
+
+const SHOULDER = 0.4; // dome height
+const NECK = 0.06; // neck visible between shoulder and cap (short)
+const CAP_H = 0.21; // flat cap
+
+function spec(size: BottleSize): Spec {
+  const BODY_TOP = size === "500" ? 2.3 : 1.22;
+  const SHOULDER_TOP = BODY_TOP + SHOULDER;
+  const NECK_TOP = SHOULDER_TOP + NECK + 0.04; // neck runs a little way under the cap
+  const CAP_BOTTOM = SHOULDER_TOP + NECK;
+  return {
+    A: 0.5,
+    BASE: 0.09,
+    BODY_TOP,
+    SHOULDER_TOP,
+    NECK_A: 0.27,
+    NECK_TOP,
+    CAP_BOTTOM,
+    CAP_TOP: CAP_BOTTOM + CAP_H,
+    CAP_R: 0.305, // fits snugly around the neck
+    LABEL_Y0: 0.16,
+    LABEL_Y1: BODY_TOP - 0.06,
+  };
+}
+
+/** Height of each bottle (base to cap top), used by the scene layouts. */
+export const BOTTLE_HEIGHTS: Record<BottleSize, number> = {
+  "500": spec("500").CAP_TOP,
+  "250": spec("250").CAP_TOP,
 };
-export const BOTTLE_HEIGHT = B.CAP_TOP;
-const CENTER_Y = B.CAP_TOP / 2;
+export const BOTTLE_HEIGHT = BOTTLE_HEIGHTS["500"];
 
-const SEG = 176;
+const SEG = 128;
 
-function smooth(t: number) {
-  t = Math.min(1, Math.max(0, t));
-  return t * t * (3 - 2 * t);
-}
-
-function shapeAt(y: number): { a: number; r: number } {
-  const { A, R, BODY_TOP, SHOULDER_TOP, NECK_A } = B;
-  if (y < 0.08) {
-    const t = y / 0.08;
-    const a = 0.43 + 0.07 * Math.sin((t * Math.PI) / 2);
-    return { a, r: 0.1 + (R - 0.1) * t };
+/** radius of the profile at height y */
+function radiusAt(S: Spec, y: number) {
+  const { A, BASE, BODY_TOP, SHOULDER_TOP, NECK_A } = S;
+  if (y < BASE) {
+    // quarter-round bottom edge
+    const t = y / BASE;
+    return A - BASE + Math.sqrt(Math.max(0, BASE * BASE - (BASE * (1 - t)) ** 2));
   }
-  if (y <= BODY_TOP) return { a: A, r: R };
+  if (y <= BODY_TOP) return A;
   if (y <= SHOULDER_TOP) {
+    // domed shoulder: a superellipse quarter that ends almost flat into the neck
     const s = (y - BODY_TOP) / (SHOULDER_TOP - BODY_TOP);
-    const a = A - (A - NECK_A) * smooth(s);
-    const r = Math.min(a, R + (a - R) * smooth(s / 0.85));
-    return { a, r };
+    const p = 2.3;
+    return NECK_A + (A - NECK_A) * Math.pow(Math.max(0, 1 - Math.pow(s, p)), 1 / p);
   }
-  return { a: NECK_A, r: NECK_A };
+  return NECK_A;
 }
 
-/** Rounded-square perimeter point, arclength-parametrised, seam at the back. */
-function rrPoint(a: number, r: number, t: number, out: THREE.Vector2) {
-  r = Math.min(r, a);
-  const e = a - r;
-  const q = (Math.PI * r) / 2;
-  const L = 8 * e + 4 * q;
-  let s = (((t + 0.5) % 1) + 1) % 1;
-  s *= L;
-  const segs = [e, q, 2 * e, q, 2 * e, q, 2 * e, q, e];
-  let i = 0;
-  while (i < segs.length - 1 && s > segs[i]) {
-    s -= segs[i];
-    i++;
-  }
-  const f = q > 0 ? s / q : 0;
-  const H = Math.PI / 2;
-  // real PET panels are slightly convex: highlights become strips, not full-face flashes
-  const bulge = 0.026 * Math.min(1, e / (B.A - B.R));
-  const bow = (u: number) => (e > 0 ? bulge * (1 - (u / e) * (u / e)) : 0);
-  let x = 0;
-  let z = 0;
-  switch (i) {
-    case 0: x = s; z = a + bow(x); break;
-    case 1: { const p = H - f * H; x = e + r * Math.cos(p); z = e + r * Math.sin(p); break; }
-    case 2: z = e - s; x = a + bow(z); break;
-    case 3: { const p = -f * H; x = e + r * Math.cos(p); z = -e + r * Math.sin(p); break; }
-    case 4: x = e - s; z = -a - bow(x); break;
-    case 5: { const p = -H - f * H; x = -e + r * Math.cos(p); z = -e + r * Math.sin(p); break; }
-    case 6: z = -e + s; x = -a - bow(z); break;
-    case 7: { const p = -Math.PI - f * H; x = -e + r * Math.cos(p); z = e + r * Math.sin(p); break; }
-    default: x = -e + s; z = a + bow(x);
-  }
-  return out.set(x, z);
-}
-
-function perimeterOffset(a: number, r: number) {
-  const e = a - Math.min(r, a);
-  const q = (Math.PI * Math.min(r, a)) / 2;
-  return { e, q, L: 8 * e + 4 * q };
+/** circle point, arclength-parametrised, seam at the back, front centre at t = 0.5 */
+function circlePoint(a: number, t: number, out: THREE.Vector2) {
+  const th = t * Math.PI * 2;
+  return out.set(-Math.sin(th) * a, -Math.cos(th) * a);
 }
 
 interface LoftOpts {
@@ -96,7 +89,7 @@ interface LoftOpts {
   uvMode?: "grid" | "label";
 }
 
-function loft({ ys, scale = 1, t0 = 0, t1 = 1, segments = SEG, uvMode = "grid" }: LoftOpts) {
+function loft(S: Spec, { ys, scale = 1, t0 = 0, t1 = 1, segments = SEG, uvMode = "grid" }: LoftOpts) {
   const pos: number[] = [];
   const uv: number[] = [];
   const idx: number[] = [];
@@ -106,10 +99,10 @@ function loft({ ys, scale = 1, t0 = 0, t1 = 1, segments = SEG, uvMode = "grid" }
   const y1 = ys[N - 1];
   for (let j = 0; j < N; j++) {
     const y = ys[j];
-    const { a, r } = shapeAt(y);
+    const a = radiusAt(S, y);
     for (let k = 0; k <= segments; k++) {
       const t = t0 + ((t1 - t0) * k) / segments;
-      rrPoint(a * scale, r * scale, t, p);
+      circlePoint(a * scale, t, p);
       pos.push(p.x, y, p.y);
       if (uvMode === "label") uv.push(k / segments, (y - y0) / (y1 - y0));
       else uv.push(k / segments, j / (N - 1));
@@ -133,7 +126,7 @@ function loft({ ys, scale = 1, t0 = 0, t1 = 1, segments = SEG, uvMode = "grid" }
   return g;
 }
 
-/** Flip winding if normals point inward (checked at the front-centre vertex). */
+/** Flip winding if normals point inward (checked at the front-most vertex). */
 function ensureOutward(g: THREE.BufferGeometry) {
   const pos = g.attributes.position;
   const nrm = g.attributes.normal;
@@ -146,14 +139,13 @@ function ensureOutward(g: THREE.BufferGeometry) {
     }
   }
   if (nrm.getZ(best) < 0) {
-    const index = g.index!;
-    const arr = index.array as Uint16Array | Uint32Array;
+    const arr = g.index!.array as Uint16Array | Uint32Array;
     for (let i = 0; i < arr.length; i += 3) {
       const t = arr[i + 1];
       arr[i + 1] = arr[i + 2];
       arr[i + 2] = t;
     }
-    index.needsUpdate = true;
+    g.index!.needsUpdate = true;
     g.computeVertexNormals();
   }
 }
@@ -174,115 +166,81 @@ function fixSeam(g: THREE.BufferGeometry, rows: number, row: number) {
   n.needsUpdate = true;
 }
 
-/** Flat polygon cap closing a ring at height y (normal up or down). */
-function capDisc(y: number, scale: number, up: boolean) {
-  const { a, r } = shapeAt(y);
-  const p = new THREE.Vector2();
-  const pos: number[] = [0, y, 0];
-  const nrm: number[] = [0, up ? 1 : -1, 0];
-  const uv: number[] = [0.5, 0.5];
-  const seg = 96;
-  for (let k = 0; k <= seg; k++) {
-    rrPoint(a * scale, r * scale, k / seg, p);
-    pos.push(p.x, y, p.y);
-    nrm.push(0, up ? 1 : -1, 0);
-    uv.push(0.5 + p.x, 0.5 + p.y);
-  }
-  const idx: number[] = [];
-  for (let k = 1; k <= seg; k++) {
-    if (up) idx.push(0, k + 1, k);
-    else idx.push(0, k, k + 1);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  // make sure winding agrees with the stated normal
-  g.computeVertexNormals();
-  const ny = g.attributes.normal.getY(0);
-  if ((ny > 0) !== up) {
-    const arr = g.index!.array as Uint16Array;
-    for (let i = 0; i < arr.length; i += 3) {
-      const t = arr[i + 1];
-      arr[i + 1] = arr[i + 2];
-      arr[i + 2] = t;
-    }
-    g.computeVertexNormals();
-  }
+/** Flat disc closing the loft at height y. */
+function capDisc(S: Spec, y: number, scale: number, up: boolean) {
+  const g = new THREE.CircleGeometry(radiusAt(S, y) * scale, 96);
+  g.rotateX(up ? -Math.PI / 2 : Math.PI / 2);
+  g.translate(0, y, 0);
   return g;
 }
 
-function sampleYs(from: number, to: number) {
+function sampleYs(S: Spec, from: number, to: number) {
   const ys = new Set<number>();
   const add = (y: number) => {
     if (y >= from - 1e-6 && y <= to + 1e-6) ys.add(+y.toFixed(5));
   };
-  [0, 0.006, 0.016, 0.03, 0.047, 0.065, 0.08].forEach(add);
-  for (let y = 0.2; y < B.BODY_TOP; y += 0.2) add(y);
-  add(B.BODY_TOP);
-  for (let i = 1; i <= 36; i++) add(B.BODY_TOP + ((B.SHOULDER_TOP - B.BODY_TOP) * i) / 36);
-  add(B.SHOULDER_TOP + 0.04);
-  add(B.NECK_TOP);
+  for (let i = 0; i <= 10; i++) add((S.BASE * i) / 10);
+  for (let y = 0.2; y < S.BODY_TOP; y += 0.2) add(y);
+  add(S.BODY_TOP);
+  for (let i = 1; i <= 40; i++) add(S.BODY_TOP + ((S.SHOULDER_TOP - S.BODY_TOP) * i) / 40);
+  add(S.NECK_TOP);
   add(from);
   add(to);
   return [...ys].sort((a, b) => a - b);
 }
 
-const toCenter = (g: THREE.BufferGeometry) => g.translate(0, -CENTER_Y, 0);
+const cache = new Map<BottleSize, ReturnType<typeof build>>();
+export function makeBottleGeometries(size: BottleSize = "500") {
+  if (!cache.has(size)) cache.set(size, build(size));
+  return cache.get(size)!;
+}
 
-export function makeBottleGeometries() {
-  const shell = mergeGeometries([loft({ ys: sampleYs(0, B.NECK_TOP) }), capDisc(0, 1, false)]);
-  const liquid = mergeGeometries([
-    loft({ ys: sampleYs(0.035, B.FILL), scale: 0.955 }),
-    capDisc(0.035, 0.955, false),
-    capDisc(B.FILL, 0.955, true),
+function build(size: BottleSize) {
+  const S = spec(size);
+  const centre = S.CAP_TOP / 2;
+
+  // the bottle body is the (opaque) drink itself: matte PET filled to the neck
+  const body = mergeGeometries([
+    loft(S, { ys: sampleYs(S, 0, S.NECK_TOP) }),
+    capDisc(S, 0, 1, false),
   ]);
 
-  // label band on the front face (+z): front face plus half of each corner
-  const { e, q, L } = perimeterOffset(B.A, B.R);
-  const half = (e + q * 0.42) / L;
-  const labelYs = sampleYs(B.LABEL_Y0, B.LABEL_Y1).filter((y) => y >= B.LABEL_Y0 && y <= B.LABEL_Y1);
+  // printed label wraps ~140° of the front
+  const half = 140 / 360 / 2;
   const dense: number[] = [];
-  for (let i = 0; i <= 16; i++) dense.push(B.LABEL_Y0 + ((B.LABEL_Y1 - B.LABEL_Y0) * i) / 16);
-  const label = loft({
-    ys: [...new Set([...labelYs, ...dense])].sort((a, b) => a - b),
-    scale: 1.006,
-    t0: 0.5 - half,
-    t1: 0.5 + half,
-    segments: 64,
-    uvMode: "label",
-  });
+  for (let i = 0; i <= 24; i++) dense.push(S.LABEL_Y0 + ((S.LABEL_Y1 - S.LABEL_Y0) * i) / 24);
+  const label = loft(S, { ys: dense, scale: 1.004, t0: 0.5 - half, t1: 0.5 + half, segments: 72, uvMode: "label" });
 
-  // cap: ribbed side + rounded top
-  const capH = B.CAP_TOP - B.CAP_BOTTOM;
-  const side = new THREE.CylinderGeometry(0.235, 0.235, capH - 0.03, 180, 6, true);
+  // cap: wide and flat, fine vertical ribs, softly rounded top edge
+  const sideH = CAP_H - 0.03;
+  const side = new THREE.CylinderGeometry(S.CAP_R, S.CAP_R * 1.01, sideH, 220, 4, true);
   const sp = side.attributes.position;
   for (let i = 0; i < sp.count; i++) {
     const x = sp.getX(i);
     const z = sp.getZ(i);
     const ang = Math.atan2(z, x);
-    const rib = 1 + 0.022 * Math.pow(Math.abs(Math.cos(ang * 45)), 0.5);
+    const rib = 1 + 0.012 * Math.pow(Math.abs(Math.cos(ang * 70)), 0.6);
     sp.setXYZ(i, x * rib, sp.getY(i), z * rib);
   }
   side.computeVertexNormals();
-  side.translate(0, B.CAP_BOTTOM + (capH - 0.03) / 2, 0);
+  side.translate(0, S.CAP_BOTTOM + sideH / 2, 0);
   const topPts: THREE.Vector2[] = [];
   for (let i = 0; i <= 10; i++) {
     const a = (i / 10) * (Math.PI / 2);
-    topPts.push(new THREE.Vector2(0.205 + Math.cos(a) * 0.035, B.CAP_TOP - 0.035 + Math.sin(a) * 0.035));
+    topPts.push(new THREE.Vector2(S.CAP_R - 0.03 + Math.cos(a) * 0.03, S.CAP_TOP - 0.03 + Math.sin(a) * 0.03));
   }
-  topPts.push(new THREE.Vector2(0, B.CAP_TOP));
-  const top = new THREE.LatheGeometry(topPts, 96);
+  topPts.push(new THREE.Vector2(0, S.CAP_TOP));
+  const top = new THREE.LatheGeometry(topPts, 120);
   top.deleteAttribute("uv");
   side.deleteAttribute("uv");
   const cap = mergeGeometries([side, top]);
 
-  const ring = new THREE.TorusGeometry(0.205, 0.022, 12, 64);
+  // tamper ring under the cap
+  const ring = new THREE.TorusGeometry(S.CAP_R - 0.01, 0.018, 10, 96);
   ring.rotateX(Math.PI / 2);
-  ring.scale(1, 0.55, 1);
-  ring.translate(0, B.CAP_BOTTOM - 0.035, 0);
+  ring.scale(1, 0.6, 1);
+  ring.translate(0, S.CAP_BOTTOM - 0.012, 0);
 
-  [shell, liquid, label, cap, ring].forEach(toCenter);
-  return { shell, liquid, label, cap, ring };
+  for (const g of [body, label, cap, ring]) g.translate(0, -centre, 0);
+  return { body, label, cap, ring, height: S.CAP_TOP };
 }

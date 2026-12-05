@@ -59,7 +59,7 @@ const wrap = (v: number, n: number) => {
 };
 
 /** Kraft carton (bottle units). Bottles lie side by side, labels up. */
-const BOX = { slot: 1.1, w: 5 * 1.1 + 0.14, l: 3.1, h: 1.12, t: 0.05 };
+const BOX = { slot: 1.1, w: 5 * 1.1 + 0.14, l: 3.5, h: 1.12, t: 0.05 };
 const BOX_ROT = new THREE.Euler(0.98, -0.5, 0.06);
 const BOX_Q = new THREE.Quaternion().setFromEuler(BOX_ROT);
 const LYING_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
@@ -80,13 +80,13 @@ interface Inst {
   prevY: number;
 }
 
-/** Fake liquid thickness: darker towards silhouette edges, like light travelling through juice. */
-function thickLiquid(m: THREE.MeshPhysicalMaterial) {
+/** Soft volume on an opaque bottle: gently darker toward the silhouette, no glare. */
+function satinBody(m: THREE.MeshPhysicalMaterial) {
   m.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
-       outgoingLight *= mix(0.62, 1.08, pow(facing, 0.8));
+       outgoingLight *= mix(0.78, 1.04, pow(facing, 0.7));
        #include <opaque_fragment>`,
     );
   };
@@ -104,49 +104,11 @@ export default function Bottles({ assets }: { assets: Assets }) {
   }, []);
 
   const shared = useMemo(() => {
-    // clear PET: pure additive reflections that never write alpha
-    const shell = new THREE.MeshPhysicalMaterial({
-      color: "#000000",
-      roughness: 0.06,
-      metalness: 0,
-      clearcoat: 1,
-      clearcoatRoughness: 0.04,
-      envMapIntensity: 1.5,
-      transparent: true,
-      blending: THREE.CustomBlending,
-      blendEquation: THREE.AddEquation,
-      blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneFactor,
-      blendSrcAlpha: THREE.ZeroFactor,
-      blendDstAlpha: THREE.OneFactor,
-      depthWrite: false,
-    });
-    // fresnel rim: the clear plastic reads at its silhouette instead of disappearing
-    const rim = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: { uStrength: { value: 0.6 }, uBase: { value: 0.05 } },
-      vertexShader: `
-        varying vec3 vN; varying vec3 vV;
-        void main() {
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          vN = normalize(normalMatrix * normal);
-          vV = normalize(-mv.xyz);
-          gl_Position = projectionMatrix * mv;
-        }`,
-      fragmentShader: `
-        uniform float uStrength; uniform float uBase;
-        varying vec3 vN; varying vec3 vV;
-        void main() {
-          float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
-          gl_FragColor = vec4(1.0, 1.0, 1.0, pow(f, 2.4) * uStrength + uBase);
-        }`,
-    });
     const cap = new THREE.MeshPhysicalMaterial({
-      color: "#121014",
-      roughness: 0.4,
-      clearcoat: 0.5,
-      clearcoatRoughness: 0.35,
+      color: "#2a1a14",
+      roughness: 0.5,
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.4,
     });
     const shadow = new THREE.MeshBasicMaterial({
       map: assets.shadow,
@@ -154,22 +116,24 @@ export default function Bottles({ assets }: { assets: Assets }) {
       depthWrite: false,
       opacity: 0,
     });
-    return { shell, rim, cap, shadow };
+    return { cap, shadow };
   }, [assets]);
 
   const per = useMemo(
     () =>
       Array.from({ length: N }, (_, i) => {
         const f = FLAVOURS[Math.min(i, 3)];
-        const liquid = thickLiquid(
+        // opaque PET: satin body under a light glossy coat, soft studio highlights
+        const liquid = satinBody(
           new THREE.MeshPhysicalMaterial({
             color: f.liquid,
-            roughness: f.id === "bliss" ? 0.62 : 0.28,
-            clearcoat: 0.35,
-            clearcoatRoughness: 0.25,
+            roughness: 0.5,
+            clearcoat: 0.55,
+            clearcoatRoughness: 0.2,
+            envMapIntensity: 0.95,
             map: f.id === "bliss" ? assets.speckle : white,
             emissive: new THREE.Color(f.liquid),
-            emissiveIntensity: 0.12,
+            emissiveIntensity: 0.06,
           }),
         );
         const label = new THREE.MeshStandardMaterial({
@@ -558,7 +522,6 @@ export default function Bottles({ assets }: { assets: Assets }) {
       const kc = 1 - Math.exp(-7 * dt);
       per[i].liquid.color.lerp(scratch.color, kc);
       per[i].liquid.emissive.lerp(scratch.color, kc);
-      per[i].liquid.roughness = D(per[i].liquid.roughness, f.id === "bliss" ? 0.62 : 0.28, 8, dt);
 
       const bottom = inst.pos.y - (inst.s * BOTTLE_HEIGHT) / 2;
       sh.position.set(inst.pos.x, bottom + 0.005, inst.pos.z);
@@ -589,9 +552,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
         <group key={i}>
           <group ref={(el) => void (groups.current[i] = el)}>
             <group ref={(el) => void (spinners.current[i] = el)}>
-              <mesh geometry={geo.liquid} material={per[i].liquid} renderOrder={1} />
-              <mesh geometry={geo.shell} material={shared.rim} renderOrder={2} />
-              <mesh geometry={geo.shell} material={shared.shell} renderOrder={3} />
+              <mesh geometry={geo.body} material={per[i].liquid} renderOrder={1} />
               <mesh geometry={geo.label} material={per[i].label} renderOrder={4} />
               <mesh geometry={geo.cap} material={shared.cap} />
               <mesh geometry={geo.ring} material={shared.cap} />
