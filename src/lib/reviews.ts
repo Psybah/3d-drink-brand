@@ -14,11 +14,11 @@ export interface Review {
  * before launch. Current photos are stand-ins from Wikimedia Commons; see PHOTO_CREDITS.
  */
 export const REVIEWS: Review[] = [
-  { quote: "Refreshing red tastes like a cold glass of sunshine.", name: "Kemi", flavour: "red", fruits: ["watermelon-1", "beet-1"], photo: "/reviews/r1.webp" },
-  { quote: "Tangy blend at 7am is my whole personality now.", name: "Ada", flavour: "tangy", fruits: ["cucumber-2", "orange-1"], photo: "/reviews/r4.webp" },
-  { quote: "I bought one Liquid bliss. Then I bought the Box.", name: "Tobi", flavour: "bliss", fruits: ["banana-1", "pineapple-1"], photo: "/reviews/r2.webp" },
-  { quote: "Finally, a juice that tastes like the actual fruit.", name: "Femi", flavour: "tropical", fruits: ["carrot-1", "pineapple-2"], photo: "/reviews/r5.webp" },
-  { quote: "The Duo is my Friday reward. Non-negotiable.", name: "Zainab", flavour: "tangy", fruits: ["tangerine-2", "cucumber-1"], photo: "/reviews/r3.webp" },
+  { quote: "The strawberry one is gone before it gets cold.", name: "Kemi", flavour: "strawberry", fruits: ["strawberry-1", "raspberry-2"], photo: "/reviews/r1.webp" },
+  { quote: "Vanilla at 7am is my whole personality now.", name: "Ada", flavour: "vanilla", fruits: ["vanilla-1", "coconut-3"], photo: "/reviews/r4.webp" },
+  { quote: "I bought one Mango. Then I bought the Box.", name: "Tobi", flavour: "mango", fruits: ["mango-8", "mango-1"], photo: "/reviews/r2.webp" },
+  { quote: "Smooth, not too sweet, and the kids love it.", name: "Femi", flavour: "berry", fruits: ["blackberry-1", "blueberry-2"], photo: "/reviews/r5.webp" },
+  { quote: "The Coconut one is my Friday reward. Non-negotiable.", name: "Zainab", flavour: "coconut", fruits: ["coconut-9", "coconut-2"], photo: "/reviews/r3.webp" },
 ];
 
 /** Required attribution for the stand-in photos (CC BY / CC BY-SA, cropped). */

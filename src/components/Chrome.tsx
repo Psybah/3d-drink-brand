@@ -7,14 +7,14 @@ import {
   InstagramLogoIcon,
   MinusIcon,
   PlusIcon,
-  TiktokLogoIcon,
+  FacebookLogoIcon,
   WhatsappLogoIcon,
   TrashIcon,
   XIcon,
   XLogoIcon,
   ArrowUpRightIcon,
 } from "@phosphor-icons/react";
-import { SOCIALS, WHATSAPP_ENQUIRY, naira } from "@/lib/flavours";
+import { CONTACT, SOCIALS, WHATSAPP_ENQUIRY, naira } from "@/lib/flavours";
 import { getLenis, scrollToEl } from "@/lib/smooth";
 import { useCart, useUI } from "@/lib/store";
 import { dockPath } from "@/lib/notch";
@@ -28,9 +28,9 @@ const useMounted = () => useSyncExternalStore(noop, () => true, () => false);
 export function TopNav() {
   return (
     <header className="topnav">
-      <a href="#top" aria-label="Pomona — home" onClick={(e) => (e.preventDefault(), scrollToEl(0))}>
+      <a href="#top" aria-label="Zayith — home" onClick={(e) => (e.preventDefault(), scrollToEl(0))}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="logo-main" src="/brand/logo.png" alt="Pomona" />
+        <img className="logo-main" src="/brand/logo.png" alt="Zayith" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="logo-light" src="/brand/logo-white.png" alt="" aria-hidden />
       </a>
@@ -77,8 +77,8 @@ export function Dock() {
       <a className="icon-btn dock__social" href={SOCIALS.instagram} target="_blank" rel="noreferrer" aria-label="Instagram">
         <InstagramLogoIcon size={21} />
       </a>
-      <a className="icon-btn dock__social" href={SOCIALS.tiktok} target="_blank" rel="noreferrer" aria-label="TikTok">
-        <TiktokLogoIcon size={20} />
+      <a className="icon-btn dock__social" href={SOCIALS.facebook} target="_blank" rel="noreferrer" aria-label="Facebook">
+        <FacebookLogoIcon size={21} />
       </a>
       <a
         className="icon-btn dock__social"
@@ -162,12 +162,27 @@ export function Menu() {
           </li>
         ))}
       </ul>
+      <address className="menu__contact">
+        <span>{CONTACT.address}</span>
+        <span>
+          {CONTACT.phones.map((p, i) => (
+            <a key={p} href={`tel:${p.replace(/\s/g, "")}`} tabIndex={menuOpen ? 0 : -1}>
+              {p}
+              {i < CONTACT.phones.length - 1 ? " · " : ""}
+            </a>
+          ))}
+        </span>
+        <a href={`mailto:${CONTACT.email}`} tabIndex={menuOpen ? 0 : -1}>
+          {CONTACT.email}
+        </a>
+        <span>{CONTACT.hours}</span>
+      </address>
       <div className="menu__socials">
         <a href={SOCIALS.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" tabIndex={menuOpen ? 0 : -1}>
           <InstagramLogoIcon size={24} />
         </a>
-        <a href={SOCIALS.tiktok} target="_blank" rel="noreferrer" aria-label="TikTok" tabIndex={menuOpen ? 0 : -1}>
-          <TiktokLogoIcon size={24} />
+        <a href={SOCIALS.facebook} target="_blank" rel="noreferrer" aria-label="Facebook" tabIndex={menuOpen ? 0 : -1}>
+          <FacebookLogoIcon size={24} />
         </a>
         <a href={WHATSAPP_ENQUIRY} target="_blank" rel="noreferrer" aria-label="WhatsApp" tabIndex={menuOpen ? 0 : -1}>
           <WhatsappLogoIcon size={24} />
@@ -205,8 +220,8 @@ export function Cart() {
     const lines = list.map(
       (i) => `• ${i.qty} × ${i.title}${i.kind === "combo" ? ` (${i.subtitle})` : ""} — ${naira(i.unitPrice * i.qty)}`,
     );
-    const text = `Hi Pomona! I'd like to order:\n${lines.join("\n")}\n\nTotal: ${naira(total)}`;
-    window.open(`https://wa.me/${SOCIALS.whatsappNumber}?text=${encodeURIComponent(text)}`, "_blank");
+    const text = `Hi Zayith! I'd like to order:\n${lines.join("\n")}\n\nTotal: ${naira(total)}`;
+    window.open(`https://wa.me/${CONTACT.orderWhatsApp}?text=${encodeURIComponent(text)}`, "_blank");
   };
 
   return (
@@ -278,7 +293,7 @@ export function Cart() {
                 <span>Subtotal</span>
                 <strong>{naira(total)}</strong>
               </div>
-              <p className="cart__note">Delivery is confirmed with you on WhatsApp.</p>
+              <p className="cart__note">Lagos delivery in 24–48 hours. We confirm your order on WhatsApp.</p>
               <button className="btn" onClick={checkout} tabIndex={cartOpen ? 0 : -1}>
                 <WhatsappLogoIcon size={20} />
                 <Roll>Checkout on WhatsApp</Roll>

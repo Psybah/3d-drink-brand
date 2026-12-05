@@ -1,87 +1,122 @@
-export type FlavourId = "red" | "tropical" | "tangy" | "bliss";
+export type FlavourId = "vanilla" | "strawberry" | "coconut" | "mango" | "berry";
 
 export interface Flavour {
   id: FlavourId;
   name: string;
   /** giant word used behind the bottle */
   word: string;
-  ingredients: [string, string];
+  /** the two lines printed on the bottle label */
+  label: [string, string];
   description: string;
   price: number;
   volume: string;
-  kind: "Juice" | "Smoothie";
-  /** liquid colour inside the bottle */
+  kind: string;
+  /** drink / bottle colour */
   liquid: string;
-  /** soft panel / section background (same hue family as the liquid) */
+  /** soft section background (same hue family as the drink) */
   bg: string;
-  /** deep tone for text on the panel */
+  /** deep tone for text on the section */
   deep: string;
   /** label print ink on the bottle */
   ink: string;
+  /** coloured size band at the foot of the label */
+  band: string;
+  /** fruit cut-out printed on the label (public/fruit) */
+  labelFruit: string;
+  /** flecks in the drink (fruit seeds, vanilla bean) */
+  speckle?: boolean;
 }
 
 export const FLAVOURS: Flavour[] = [
   {
-    id: "red",
-    name: "Refreshing red",
-    word: "Red",
-    ingredients: ["Watermelon", "Beetroot"],
+    id: "vanilla",
+    name: "Vanilla",
+    word: "Vanilla",
+    label: ["Vanilla", "yogurt drink"],
     description:
-      "Watermelon and beetroot pressed into a deep ruby pour. Earthy, sweet and impossibly bright.",
-    price: 2500,
-    volume: "350ml",
-    kind: "Juice",
-    liquid: "#8c1838",
-    bg: "#eaa9b3",
-    deep: "#4f0c20",
-    ink: "#f8e9ec",
-  },
-  {
-    id: "tropical",
-    name: "Tropical blend",
-    word: "Tropical",
-    ingredients: ["Carrot", "Pineapple"],
-    description:
-      "Sun-ripe pineapple meets crunchy carrot. A golden pour that tastes like the afternoon sun.",
-    price: 2500,
-    volume: "350ml",
-    kind: "Juice",
-    liquid: "#e5801f",
-    bg: "#f6b97c",
-    deep: "#6e2c06",
-    ink: "#2b1404",
-  },
-  {
-    id: "tangy",
-    name: "Tangy blend",
-    word: "Tangy",
-    ingredients: ["Cucumber", "Tangerine"],
-    description:
-      "Cool cucumber and zesty tangerine. A crisp, green wake-up call with a citrus kick.",
-    price: 2500,
-    volume: "350ml",
-    kind: "Juice",
-    liquid: "#bfc23a",
-    bg: "#d2db7f",
-    deep: "#3f4710",
-    ink: "#1d2006",
-  },
-  {
-    id: "bliss",
-    name: "Liquid bliss",
-    word: "Bliss",
-    ingredients: ["Banana", "Pineapple"],
-    description:
-      "Banana and pineapple blended thick and creamy. Our smoothie: slow, silky and spoon-worthy.",
+      "Mild, smooth and creamy, with a gentle vanilla note. The one that goes with everything.",
     price: 3200,
-    volume: "350ml",
-    kind: "Smoothie",
-    liquid: "#ece4d3",
-    bg: "#cbbbe6",
-    deep: "#35195a",
-    ink: "#2a2030",
+    volume: "500ml",
+    kind: "Yogurt drink",
+    liquid: "#f3e6bf",
+    bg: "#f1dc9c",
+    deep: "#5a4412",
+    ink: "#2a2112",
+    band: "#efcf63",
+    labelFruit: "vanilla-1",
+    speckle: true,
+  },
+  {
+    id: "strawberry",
+    name: "Strawberry",
+    word: "Strawberry",
+    label: ["Strawberry", "yogurt drink"],
+    description: "Sweet strawberry folded into creamy yogurt. Bright, fruity and smooth.",
+    price: 3200,
+    volume: "500ml",
+    kind: "Yogurt drink",
+    liquid: "#f2abbf",
+    bg: "#f6c2d0",
+    deep: "#7a1d3d",
+    ink: "#2a0f17",
+    band: "#d6246f",
+    labelFruit: "strawberry-1",
+    speckle: true,
+  },
+  {
+    id: "coconut",
+    name: "Coconut",
+    word: "Coconut",
+    label: ["Coconut", "yogurt drink"],
+    description: "Creamy coconut with a light, tropical finish. Our newest drink.",
+    price: 3200,
+    volume: "500ml",
+    kind: "Yogurt drink",
+    liquid: "#f4efe6",
+    bg: "#dcc6a6",
+    deep: "#4a3420",
+    ink: "#2b2118",
+    band: "#b98a5e",
+    labelFruit: "coconut-3",
+  },
+  {
+    id: "mango",
+    name: "Mango",
+    word: "Mango",
+    label: ["Mango", "yogurt drink"],
+    description: "Ripe mango blended into smooth yogurt. Sunny, rich and refreshing.",
+    price: 3200,
+    volume: "500ml",
+    kind: "Yogurt drink",
+    liquid: "#f6b630",
+    bg: "#ffd56e",
+    deep: "#6b3e00",
+    ink: "#2b1a02",
+    band: "#f0a516",
+    labelFruit: "mango-8",
+  },
+  {
+    id: "berry",
+    name: "Mixed berry",
+    word: "Berry",
+    label: ["Mixed berry", "yogurt drink"],
+    description: "Blackberry, blueberry and raspberry in a smooth, tangy-sweet yogurt drink.",
+    price: 3200,
+    volume: "500ml",
+    kind: "Yogurt drink",
+    liquid: "#b9a2e4",
+    bg: "#c9b6f0",
+    deep: "#3a2468",
+    ink: "#21143d",
+    band: "#6a44c6",
+    labelFruit: "blackberry-1",
+    speckle: true,
   },
 ];
+
+/** number of flavours / index of the last one (drives every layout) */
+export const FLAVOUR_COUNT = FLAVOURS.length;
+export const LAST_FLAVOUR = FLAVOUR_COUNT - 1;
 
 export const FLAVOUR_BY_ID = Object.fromEntries(FLAVOURS.map((f) => [f.id, f])) as Record<
   FlavourId,
@@ -105,35 +140,45 @@ export const COMBOS: Combo[] = [
     id: "duo",
     name: "The Duo",
     description: "Pick two flavours for a perfect pair. Made for sharing, or not.",
-    price: 4800,
+    price: 6200,
   },
   {
     id: "trio",
     name: "The Trio",
     description: "Three bottles, three moods. Mix and match from the full lineup.",
-    price: 7000,
+    price: 9000,
   },
   {
     id: "box",
     name: "The Box",
-    description: "Every flavour in the lineup plus an extra Liquid bliss, packed in our signature box.",
-    price: 13000,
-    fixed: ["red", "tropical", "tangy", "bliss", "bliss"],
+    description: "One of every flavour in the lineup, packed in our signature box.",
+    price: 15000,
+    fixed: ["vanilla", "strawberry", "coconut", "mango", "berry"],
   },
 ];
 
 export const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
-/** Site-wide links — swap for the real handles. */
+/** Zayith's public links (from zayithyogurt.com/contact). */
 export const SOCIALS = {
-  instagram: "https://instagram.com/",
-  tiktok: "https://tiktok.com/",
-  x: "https://x.com/",
+  instagram: "https://www.instagram.com/zayithyogurt/",
+  facebook: "https://www.facebook.com/zayithyogurt/",
+  x: "https://x.com/zayithyogurt",
   /** 07014541564 in international format */
   whatsappNumber: "2347014541564",
 };
 
 /** WhatsApp link from the dock / menu: an enquiry about buying the site. */
 export const WHATSAPP_ENQUIRY = `https://wa.me/${SOCIALS.whatsappNumber}?text=${encodeURIComponent(
-  "Hi! I just saw the Pomona juice site you built and I'd love to buy it (or get one like it). Can we talk?",
+  "Hi! I just saw the Zayith yogurt site you built and I'd love to buy it (or get one like it). Can we talk?",
 )}`;
+
+/** Zayith contact details (from zayithyogurt.com/contact). */
+export const CONTACT = {
+  address: "4 Mercy Eneli St, off Masha, Surulere, Lagos 101245",
+  phones: ["+234 905 863 0862", "+234 913 899 0196"],
+  email: "zayithfoods@gmail.com",
+  hours: "Mon–Sat 8am–6pm · Sun 8am–4pm",
+  /** order line used for WhatsApp checkout — confirm it's WhatsApp-enabled */
+  orderWhatsApp: "2349058630862",
+};

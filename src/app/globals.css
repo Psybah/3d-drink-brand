@@ -29,8 +29,10 @@
 
 /* ----------------------------------------------------------------- tokens */
 :root {
-  --accent: #5d2570;
-  --accent-deep: #3e1550;
+  /* Zayith: deep leaf green + the logo's fresh leaf green */
+  --accent: #2f4a17;
+  --accent-deep: #1f3210;
+  --leaf: #8db254;
   --accent-soft: #ebdff1;
   --cream: #f6f0e7;
   --cream-2: #efe6d8;
@@ -346,7 +348,7 @@ img {
   pointer-events: auto;
   position: relative;
   width: clamp(104px, 9vw, 136px);
-  aspect-ratio: 650 / 288;
+  aspect-ratio: 561 / 300;
 }
 .topnav img {
   position: absolute;
@@ -483,7 +485,8 @@ html[data-nav="dark"] .topnav .logo-main {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 90px var(--gutter) calc(var(--dock-h) + 40px);
+  /* room at the bottom for the contact line + socials */
+  padding: 90px var(--gutter) calc(var(--dock-h) + 170px);
   pointer-events: none;
 }
 .menu.is-open {
@@ -524,6 +527,27 @@ html[data-nav="dark"] .topnav .logo-main {
   opacity: 0;
   transform: translateY(12px);
   transition: opacity 0.6s var(--ease-io), transform 0.8s var(--ease-out);
+}
+.menu__contact {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: calc(var(--dock-h) + 104px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 22px;
+  font-style: normal;
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-io);
+}
+.menu__contact a:hover {
+  text-decoration: underline;
+}
+.menu.is-open .menu__contact {
+  opacity: 0.8;
+  transition-delay: 0.55s;
 }
 .menu.is-open .menu__socials {
   opacity: 1;
@@ -806,9 +830,9 @@ html[data-nav="dark"] .topnav .logo-main {
   height: calc(100% + 45vh);
   pointer-events: none;
   background:
-    radial-gradient(95vw 125lvh at 50% 104lvh, rgba(247, 146, 50, 0.72) 0%, rgba(248, 172, 96, 0.42) 38%, rgba(250, 196, 140, 0.14) 62%, rgba(250, 196, 140, 0) 80%),
-    radial-gradient(52vw 90lvh at 6% 100lvh, rgba(140, 24, 56, 0.3), rgba(140, 24, 56, 0) 72%),
-    radial-gradient(52vw 90lvh at 94% 100lvh, rgba(93, 37, 112, 0.32), rgba(93, 37, 112, 0) 72%),
+    radial-gradient(95vw 125lvh at 50% 104lvh, rgba(247, 182, 48, 0.62) 0%, rgba(250, 205, 110, 0.38) 38%, rgba(252, 226, 170, 0.14) 62%, rgba(252, 226, 170, 0) 80%),
+    radial-gradient(52vw 90lvh at 6% 100lvh, rgba(232, 120, 150, 0.34), rgba(232, 120, 150, 0) 72%),
+    radial-gradient(52vw 90lvh at 94% 100lvh, rgba(150, 120, 220, 0.34), rgba(150, 120, 220, 0) 72%),
     radial-gradient(70vw 45lvh at 50% -12lvh, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 70%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 45vh), transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 45vh), transparent 100%);
@@ -830,7 +854,7 @@ html[data-nav="dark"] .topnav .logo-main {
   white-space: nowrap;
 }
 .hero__title {
-  --em: #f08a24;
+  --em: var(--leaf);
 }
 
 /* -------------------------------------------------------------- flavours */
@@ -1172,7 +1196,7 @@ html[data-nav="dark"] .topnav .logo-main {
   padding: 0 var(--gutter);
 }
 .testi__title em {
-  color: #f08a24;
+  color: var(--leaf);
 }
 .coverflow {
   --cw: clamp(180px, 19vw, 270px);
@@ -1383,6 +1407,14 @@ html[data-nav="dark"] .topnav .logo-main {
   .menu__socials {
     bottom: calc(12px + 56px + 24px);
     gap: 24px;
+  }
+  .menu__contact {
+    bottom: calc(12px + 56px + 96px);
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    text-align: center;
   }
 
   /* shop */

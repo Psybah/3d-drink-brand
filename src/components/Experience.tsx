@@ -49,16 +49,17 @@ export default function Experience() {
     let lastNav = "";
     let lastBg = "";
     const drive = (_t: number, dtMs: number) => {
-      const shopBg = BGS[((Math.round(scene.shopIndex) % 4) + 4) % 4];
+      const n = BGS.length;
+      const shopBg = BGS[((Math.round(scene.shopIndex) % n) + n) % n];
       let target: number[];
       if (scene.outro > 0) target = CREAM;
       else if (scene.shopOut > 0) target = mixc(shopBg, CREAM, ease(scene.shopOut));
-      else if (scene.shopIn > 0) target = mixc(BGS[3], shopBg, ease(scene.shopIn));
+      else if (scene.shopIn > 0) target = mixc(BGS[n - 1], shopBg, ease(scene.shopIn));
       else if (scene.hero < 1) target = mixc(CREAM, BGS[0], ease(scene.hero));
       else {
         const fe = dwell(scene.flav);
-        const i = Math.min(3, Math.floor(fe));
-        target = mixc(BGS[i], BGS[Math.min(3, i + 1)], ease(fe - i));
+        const i = Math.min(n - 1, Math.floor(fe));
+        target = mixc(BGS[i], BGS[Math.min(n - 1, i + 1)], ease(fe - i));
       }
       const k = 1 - Math.exp(-(dtMs / 1000) * 9);
       for (let c = 0; c < 3; c++) cur[c] += (target[c] - cur[c]) * k;

@@ -68,14 +68,14 @@ export default function Hero() {
   );
 
   return (
-    <section className="hero" id="top" ref={root} aria-label="Pomona">
+    <section className="hero" id="top" ref={root} aria-label="Zayith yogurt drinks">
       <h1 className="hero__title display display--heavy-bold">
         <span className="mask">
-          <span>Squeezed at dawn,</span>
+          <span>Smooth, creamy,</span>
         </span>
         <span className="mask">
           <span>
-            <em>sipped</em> all day.
+            <em>made</em> fresh in Lagos.
           </span>
         </span>
       </h1>

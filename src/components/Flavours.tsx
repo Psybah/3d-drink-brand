@@ -4,7 +4,7 @@ import { useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { FLAVOURS } from "@/lib/flavours";
+import { FLAVOURS, LAST_FLAVOUR } from "@/lib/flavours";
 import { dwell, scene, smoothstep } from "@/lib/scene";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -59,12 +59,13 @@ export default function Flavours() {
       ScrollTrigger.create({
         trigger: root.current,
         start: "top top",
-        end: () => `+=${window.innerHeight * 3.4}`,
+        // ~1.13 screens of scroll per flavour change
+        end: () => `+=${window.innerHeight * 1.13 * LAST_FLAVOUR}`,
         pin: true,
         anticipatePin: 1,
         onUpdate: (s) => {
           const p = gsap.utils.clamp(0, 1, (s.progress - 0.04) / 0.92);
-          scene.flav = p * 3;
+          scene.flav = p * LAST_FLAVOUR;
           render(scene.flav);
         },
       });

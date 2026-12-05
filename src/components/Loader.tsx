@@ -67,9 +67,9 @@ export default function Loader({ onAssets }: { onAssets: (a: Assets) => void }) 
   if (gone) return null;
   const s = String(pct).padStart(3, "0");
   return (
-    <div className="loader" ref={root} aria-busy={!gone} aria-label="Loading Pomona">
+    <div className="loader" ref={root} aria-busy={!gone} aria-label="Loading Zayith">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img ref={logo} className="loader__logo" src="/brand/logo-white.png" alt="Pomona" />
+      <img ref={logo} className="loader__logo" src="/brand/logo-white.png" alt="Zayith" />
       <div className="loader__meta">
         <span />
         <div className="loader__count" aria-hidden>

@@ -24,13 +24,13 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "Pomona — Fresh-pressed juices & smoothies",
+  title: "Zayith Yogurt Drinks — Smooth, creamy, made fresh in Lagos",
   description:
-    "Four bold flavours, pressed fresh and bottled in 350ml. Refreshing red, Tropical blend, Tangy blend and Liquid bliss.",
+    "Zayith yogurt drinks in five flavours: Vanilla, Strawberry, Coconut, Mango and Mixed berry. Real dairy, no artificial flavours, made fresh in Lagos.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#5D2570",
+  themeColor: "#2f4a17",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

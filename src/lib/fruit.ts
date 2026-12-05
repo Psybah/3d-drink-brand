@@ -22,34 +22,41 @@ const T2 = { x: 63, y: 21, w: 4.8, small: true };
 
 const f = (name: string) => `/fruit/${name}.webp`;
 
-/** index matches FLAVOURS order: red, tropical, tangy, bliss */
+/** index matches FLAVOURS order: vanilla, strawberry, coconut, mango, mixed berry */
 export const FRUIT_SETS: FruitSprite[][] = [
-  // red — watermelon & beetroot (watermelon bottom-left + top-right)
+  // vanilla — one photo, varied by angle and mirroring
   [
-    { src: f("watermelon-1"), ...BL, w: 15.5, rot: -18 },
-    { src: f("beet-1"), ...BR, rot: 22, flip: true },
-    { src: f("beet-1"), ...T1, rot: 48 },
-    { src: f("watermelon-1"), ...T2, w: 5.2, rot: 24, flip: true },
+    { src: f("vanilla-1"), ...BL, w: 18, rot: -10 },
+    { src: f("vanilla-1"), ...BR, w: 16, rot: 14, flip: true },
+    { src: f("vanilla-1"), ...T1, w: 7, rot: 32 },
+    { src: f("vanilla-1"), ...T2, w: 6.5, rot: -28, flip: true },
   ],
-  // tropical — carrot & pineapple
+  // strawberry
   [
-    { src: f("carrot-1"), ...BL, rot: -10 },
-    { src: f("pineapple-1"), ...BR, rot: 14, flip: true },
-    { src: f("pineapple-2"), ...T1, rot: -24 },
-    { src: f("carrot-3"), ...T2, rot: 20, flip: true },
+    { src: f("strawberry-1"), ...BL, rot: -14 },
+    { src: f("strawberry-1"), ...BR, rot: 18, flip: true },
+    { src: f("strawberry-1"), ...T1, rot: 40 },
+    { src: f("strawberry-1"), ...T2, rot: -30, flip: true },
   ],
-  // tangy — cucumber & tangerine
+  // coconut
   [
-    { src: f("cucumber-1"), ...BL, rot: 8 },
-    { src: f("orange-1"), ...BR, rot: -16, flip: true },
-    { src: f("tangerine-2"), ...T1, w: 6, rot: -16 },
-    { src: f("cucumber-2"), ...T2, w: 6, rot: 8, flip: true },
+    { src: f("coconut-3"), ...BL, rot: -8 },
+    { src: f("coconut-9"), ...BR, rot: 10, flip: true },
+    { src: f("coconut-2"), ...T1, w: 6.4, rot: 18 },
+    { src: f("coconut-10"), ...T2, w: 6, rot: -16, flip: true },
   ],
-  // bliss — banana & pineapple
+  // mango
   [
-    { src: f("banana-1"), ...BL, rot: 12 },
-    { src: f("pineapple-3"), ...BR, rot: -8, flip: true },
-    { src: f("banana-4"), ...T1, rot: -18, flip: true },
-    { src: f("banana-2"), ...T2, rot: 30 },
+    { src: f("mango-8"), ...BL, w: 16, rot: -6 },
+    { src: f("mango-1"), ...BR, w: 11, rot: 14 },
+    { src: f("mango-4"), ...T1, rot: 22 },
+    { src: f("mango-7"), ...T2, w: 6, rot: -20, flip: true },
+  ],
+  // mixed berry
+  [
+    { src: f("blackberry-1"), ...BL, w: 16, rot: -6 },
+    { src: f("raspberry-2"), ...BR, w: 11, rot: 10 },
+    { src: f("blueberry-2"), ...T1, w: 6.4, rot: 12 },
+    { src: f("raspberry-1"), ...T2, w: 6.2, rot: -18, flip: true },
   ],
 ];

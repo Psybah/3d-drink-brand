@@ -5,7 +5,7 @@ import { useCart, useUI } from "./store";
 
 export function addFlavour(f: Flavour, qty = 1) {
   useCart.getState().add(
-    { kind: "single", title: f.name, subtitle: `${f.ingredients.join(" & ")} · ${f.volume}`, flavours: [f.id], unitPrice: f.price },
+    { kind: "single", title: f.name, subtitle: `${f.kind} · ${f.volume}`, flavours: [f.id], unitPrice: f.price },
     qty,
   );
   useUI.getState().showToast(`${f.name} added`, f.liquid);
@@ -19,5 +19,5 @@ export function addCombo(c: Combo, flavours: FlavourId[]) {
     flavours,
     unitPrice: c.price,
   });
-  useUI.getState().showToast(`${c.name} added`, "#5D2570");
+  useUI.getState().showToast(`${c.name} added`, "#2f4a17");
 }

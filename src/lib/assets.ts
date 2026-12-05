@@ -66,7 +66,8 @@ export function loadAssets(onProgress?: (p: number) => void): Promise<Assets> {
 
     const labels = {} as Assets["labels"];
     for (const f of FLAVOURS) {
-      labels[f.id] = color(paintLabel(f, logo, { display, sans }));
+      const fruit = await loadImage(`/fruit/${f.labelFruit}.webp`);
+      labels[f.id] = color(paintLabel(f, logo, { display, sans }, fruit));
       await step();
     }
 

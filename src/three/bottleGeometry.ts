@@ -24,7 +24,7 @@ interface Spec {
 }
 
 const SHOULDER = 0.4; // dome height
-const NECK = 0.06; // neck visible between shoulder and cap (short)
+const NECK = 0.12; // neck visible between shoulder and cap
 const CAP_H = 0.21; // flat cap
 
 function spec(size: BottleSize): Spec {

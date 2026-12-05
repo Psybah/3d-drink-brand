@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import gsap from "gsap";
-import { COMBOS, FLAVOURS, FLAVOUR_BY_ID, type FlavourId } from "@/lib/flavours";
+import { COMBOS, FLAVOURS, FLAVOUR_BY_ID, FLAVOUR_COUNT, LAST_FLAVOUR, type FlavourId } from "@/lib/flavours";
 import { clamp01, dwell, easeInOutCubic, easeOutExpo, lerp, scene, smoothstep } from "@/lib/scene";
 import { useUI } from "@/lib/store";
 import type { Assets } from "@/lib/assets";
@@ -15,7 +15,7 @@ const TAU = Math.PI * 2;
 
 /** Which flavour each instance plays in the shop ring. Instance 0 is the showcase
  *  bottle: it ends the flavour showcase as Liquid bliss and carries straight into the ring. */
-const SHOP_FLAV = [3, 0, 1, 2];
+const SHOP_FLAV = [LAST_FLAVOUR, ...Array.from({ length: LAST_FLAVOUR }, (_, k) => k)];
 
 interface Target {
   x: number;
@@ -33,7 +33,7 @@ interface Target {
 }
 
 const T = (): Target => ({
-  x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, ground: 0, flavour: "red", k: 7, spin: false,
+  x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, ground: 0, flavour: "vanilla", k: 7, spin: false,
 });
 
 function mix(a: Target, b: Target, t: number, out: Target) {
@@ -131,7 +131,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
             clearcoat: 0.55,
             clearcoatRoughness: 0.2,
             envMapIntensity: 0.95,
-            map: f.id === "bliss" ? assets.speckle : white,
+            map: f.speckle ? assets.speckle : white,
             emissive: new THREE.Color(f.liquid),
             emissiveIntensity: 0.06,
           }),
@@ -260,25 +260,26 @@ export default function Bottles({ assets }: { assets: Assets }) {
       o.spin = false;
       return o;
     };
-    const shopFlavour = (i: number) => FLAVOURS[SHOP_FLAV[i] ?? 3].id;
+    const shopFlavour = (i: number) => FLAVOURS[SHOP_FLAV[i] ?? LAST_FLAVOUR].id;
 
     const hero = (i: number, o: Target) => {
-      if (i > 3) return hidden(i, o, "bliss");
-      const s = Math.min(0.8 * unit, vw / (portrait ? 3.9 : 4.9));
+      if (i >= FLAVOUR_COUNT) return hidden(i, o, FLAVOURS[LAST_FLAVOUR].id);
+      // fan of every flavour, centred
+      const s = Math.min(0.74 * unit, vw / (portrait ? 4.6 : 6.6));
       const h = s * BOTTLE_HEIGHT;
-      const xs = [-1.5, -0.5, 0.5, 1.5];
-      const x = xs[i] * 1.18 * s;
+      const xs = Array.from({ length: FLAVOUR_COUNT }, (_, k) => k - LAST_FLAVOUR / 2);
+      const x = xs[i] * 1.1 * s;
       const Rr = 4.6 * s;
       const phi = Math.atan2(x, Rr);
       const topY = portrait ? -0.06 * vh : 0.04 * vh;
-      const order = [2, 0, 1, 3][i];
+      const order = Math.round(Math.abs(xs[i]) * 2);
       const intro = easeOutExpo(clamp01((scene.intro - order * 0.07) / 0.72));
       o.x = x + px * 0.12 * (1 + Math.abs(xs[i]) * 0.2);
       o.y =
         topY - h / 2 - (Rr - Math.sqrt(Rr * Rr - x * x)) * 1.6 +
         Math.sin(time * 0.9 + i * 1.3) * 0.035 * s -
         (1 - intro) * vh * 1.05;
-      o.z = Math.abs(xs[i]) < 1 ? 0.35 : -0.35;
+      o.z = 0.4 - Math.abs(xs[i]) * 0.35;
       o.rz = -phi * 1.15 + Math.sin(time * 0.55 + i) * 0.012;
       o.ry = phi * 0.7 + px * 0.28 + Math.sin(time * 0.4 + i * 2) * 0.05;
       o.rx = -py * 0.06;
@@ -304,17 +305,17 @@ export default function Bottles({ assets }: { assets: Assets }) {
       o.rx = -py * 0.08;
       o.s = s;
       o.ground = 0;
-      o.flavour = FLAVOURS[Math.max(0, Math.min(3, Math.round(f)))].id;
+      o.flavour = FLAVOURS[Math.max(0, Math.min(LAST_FLAVOUR, Math.round(f)))].id;
       o.k = 9;
       o.spin = true;
       return o;
     };
 
     const shopL = (i: number, o: Target) => {
-      if (i > 3) return hidden(i, o, "bliss");
+      if (i >= FLAVOUR_COUNT) return hidden(i, o, FLAVOURS[LAST_FLAVOUR].id);
       const fi = SHOP_FLAV[i];
-      const d = wrap(fi - scene.shopIndex, 4);
-      const ang = d * (Math.PI / 2);
+      const d = wrap(fi - scene.shopIndex, FLAVOUR_COUNT);
+      const ang = d * ((Math.PI * 2) / FLAVOUR_COUNT);
       const p = clamp01(1 - Math.abs(d));
       const base = Math.min(0.46 * unit, vw * (portrait ? 0.28 : 0.22));
       const back = clamp01(Math.abs(d) - 1);
@@ -389,7 +390,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
           o.ry = 0;
           o.s = 0.0001;
           o.ground = 0;
-          o.flavour = sel[0] ?? "red";
+          o.flavour = sel[0] ?? FLAVOURS[0].id;
           return o;
         }
         o.x = comboOffsetX + c * 1.22 * s;
@@ -398,7 +399,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
         o.ry = -c * 0.38 + px * 0.2;
         o.rz = -c * 0.05;
         o.s = s;
-        o.flavour = sel[i] ?? "red";
+        o.flavour = sel[i] ?? FLAVOURS[0].id;
         return o;
       }
       // carton: lying side by side, labels up, seen from a skewed aerial angle
@@ -448,7 +449,7 @@ export default function Bottles({ assets }: { assets: Assets }) {
         comboL(i, b, 0);
         tgt = mix(a, b, easeInOutCubic(scene.shopOut), out);
       } else if (scene.shopIn > 0) {
-        flavL(i, 3, a);
+        flavL(i, LAST_FLAVOUR, a);
         shopL(i, b);
         tgt = mix(a, b, easeInOutCubic(scene.shopIn), out);
       } else if (scene.hero < 1) {
@@ -471,11 +472,11 @@ export default function Bottles({ assets }: { assets: Assets }) {
         inst.flavour = id;
         const f = FLAVOUR_BY_ID[id];
         per[i].label.map = assets.labels[f.id];
-        per[i].liquid.map = f.id === "bliss" ? assets.speckle : white;
+        per[i].liquid.map = f.speckle ? assets.speckle : white;
       };
       if (tgt.spin) {
         // label swaps while the bottle's back faces the camera (half-turn)
-        const id = FLAVOURS[Math.max(0, Math.min(3, Math.round(inst.rot.y / TAU)))].id;
+        const id = FLAVOURS[Math.max(0, Math.min(LAST_FLAVOUR, Math.round(inst.rot.y / TAU)))].id;
         if (id !== inst.flavour) applyFlavour(id);
         inst.swap = -1;
       } else if (tgt.flavour !== inst.flavour && inst.swap < 0) {

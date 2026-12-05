@@ -47,7 +47,7 @@ export const useCart = create<CartState>()(
       remove: (key) => set((s) => ({ items: s.items.filter((i) => i.key !== key) })),
       clear: () => set({ items: [] }),
     }),
-    { name: "pomona-cart" },
+    { name: "zayith-cart" },
   ),
 );
 
@@ -81,8 +81,8 @@ export const useUI = create<UIState>()((set) => ({
   setShopIndex: (shopIndex) => set({ shopIndex }),
   comboStep: 0,
   setComboStep: (comboStep) => set({ comboStep }),
-  duo: ["red", "tangy"],
-  trio: ["red", "tropical", "tangy"],
+  duo: ["strawberry", "mango"],
+  trio: ["vanilla", "strawberry", "berry"],
   setSlot: (combo, slot, id) =>
     set((s) => {
       const next = [...s[combo]];

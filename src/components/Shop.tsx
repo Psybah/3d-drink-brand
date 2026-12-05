@@ -44,11 +44,12 @@ export default function Shop() {
   const go = useCallback(
     (stepBy: number | null, to?: number) => {
       const cur = useUI.getState().shopIndex;
-      const next = to ?? (((cur + (stepBy ?? 0)) % 4) + 4) % 4;
+      const n = FLAVOURS.length;
+      const next = to ?? (((cur + (stepBy ?? 0)) % n) + n) % n;
       if (next === cur) return;
       let delta = next - cur;
-      if (delta > 2) delta -= 4;
-      if (delta < -2) delta += 4;
+      if (delta > n / 2) delta -= n;
+      if (delta < -n / 2) delta += n;
       const base = Math.round(scene.shopIndex);
       gsap.to(scene, { shopIndex: base + delta, duration: 1.1, ease: "expo.out", overwrite: true });
       dir.current = delta;

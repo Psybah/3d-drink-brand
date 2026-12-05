@@ -28,7 +28,7 @@ const TAU = Math.PI * 2;
 /* ------------------------------------------------------------------ label */
 
 const LABEL_W = 640;
-const LABEL_H = 1008;
+const LABEL_H = 1080;
 
 function tint(img: CanvasImageSource, w: number, h: number, color: string) {
   const [c, ctx] = mk(w, h);
@@ -39,179 +39,103 @@ function tint(img: CanvasImageSource, w: number, h: number, color: string) {
   return c;
 }
 
-function illustration(ctx: CanvasRenderingContext2D, f: Flavour, x: number, y: number, R: number) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.strokeStyle = f.ink;
-  ctx.fillStyle = f.ink;
-  ctx.lineWidth = 5;
-  ctx.lineCap = "round";
-  const circle = (cx: number, cy: number, r: number, fill = false) => {
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, TAU);
-    if (fill) ctx.fill();
-    else ctx.stroke();
-  };
-  switch (f.id) {
-    case "tangy": {
-      circle(0, 0, R);
-      circle(0, 0, R * 0.86);
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * TAU;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * R * 0.12, Math.sin(a) * R * 0.12);
-        ctx.lineTo(Math.cos(a) * R * 0.86, Math.sin(a) * R * 0.86);
-        ctx.stroke();
-      }
-      // cucumber slices
-      ctx.lineWidth = 4;
-      for (let i = 0; i < 3; i++) {
-        circle(R * 0.95 + i * R * 0.32, R * 0.7 - i * R * 0.08, R * 0.22);
-        circle(R * 0.95 + i * R * 0.32, R * 0.7 - i * R * 0.08, R * 0.08);
-      }
-      break;
-    }
-    case "tropical": {
-      circle(0, 0, R);
-      circle(0, 0, R * 0.32);
-      for (let i = 0; i < 36; i++) {
-        const a = (i / 36) * TAU;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * R * 0.42, Math.sin(a) * R * 0.42);
-        ctx.lineTo(Math.cos(a) * R * (i % 2 ? 0.7 : 0.86), Math.sin(a) * R * (i % 2 ? 0.7 : 0.86));
-        ctx.stroke();
-      }
-      // carrot
-      ctx.save();
-      ctx.translate(R * 1.05, R * 0.45);
-      ctx.rotate(-0.6);
-      ctx.beginPath();
-      ctx.moveTo(-R * 0.16, -R * 0.5);
-      ctx.quadraticCurveTo(0, R * 0.6, R * 0.02, R * 0.62);
-      ctx.quadraticCurveTo(R * 0.06, R * 0.4, R * 0.16, -R * 0.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-      break;
-    }
-    case "red": {
-      // watermelon wedge
-      ctx.beginPath();
-      ctx.moveTo(0, R * 0.9);
-      ctx.arc(0, R * 0.9, R * 1.6, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, R * 0.9, R * 1.42, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
-      ctx.stroke();
-      for (let i = 0; i < 7; i++) {
-        const a = -Math.PI / 2 - 0.36 + (i / 6) * 0.72;
-        ctx.save();
-        ctx.translate(Math.cos(a) * R * (1.0 + (i % 2) * 0.2), R * 0.9 + Math.sin(a) * R * (1.0 + (i % 2) * 0.2));
-        ctx.rotate(a + Math.PI / 2);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 6, 11, 0, 0, TAU);
-        ctx.fill();
-        ctx.restore();
-      }
-      // beet
-      circle(R * 1.0, R * 0.55, R * 0.42, true);
-      ctx.save();
-      ctx.globalCompositeOperation = "destination-out";
-      circle(R * 1.0, R * 0.55, R * 0.3);
-      circle(R * 1.0, R * 0.55, R * 0.16);
-      ctx.restore();
-      break;
-    }
-    case "bliss": {
-      for (let i = 0; i < 3; i++) {
-        const bx = -R * 0.55 + i * R * 0.6;
-        const by = (i % 2 ? -1 : 1) * R * 0.15;
-        circle(bx, by, R * 0.4);
-        for (let k = 0; k < 3; k++) {
-          const a = (k / 3) * TAU - Math.PI / 2;
-          ctx.beginPath();
-          ctx.ellipse(bx + Math.cos(a) * 8, by + Math.sin(a) * 8, 12, 4, a, 0, TAU);
-          ctx.fill();
-        }
-      }
-      // pineapple
-      ctx.save();
-      ctx.translate(R * 1.2, -R * 0.1);
-      ctx.beginPath();
-      ctx.ellipse(0, R * 0.25, R * 0.28, R * 0.42, 0, 0, TAU);
-      ctx.stroke();
-      for (let k = -2; k <= 2; k++) {
-        ctx.beginPath();
-        ctx.moveTo(-R * 0.26, R * 0.25 + k * R * 0.15 - R * 0.1);
-        ctx.lineTo(R * 0.26, R * 0.25 + k * R * 0.15 + R * 0.1);
-        ctx.moveTo(R * 0.26, R * 0.25 + k * R * 0.15 - R * 0.1);
-        ctx.lineTo(-R * 0.26, R * 0.25 + k * R * 0.15 + R * 0.1);
-        ctx.stroke();
-      }
-      for (let k = -1; k <= 1; k++) {
-        ctx.beginPath();
-        ctx.ellipse(k * R * 0.12, -R * 0.3, R * 0.06, R * 0.24, k * 0.4, 0, TAU);
-        ctx.fill();
-      }
-      ctx.restore();
-      break;
-    }
-  }
-  ctx.restore();
+/** relative luminance-ish test so band text stays readable */
+function isLight(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b > 165;
 }
 
+/**
+ * Zayith-style label, printed straight onto the bottle (transparent background):
+ * a tall vertical "yogurt" with "DRINK" beside it, the logo, a fruit photo, the
+ * flavour in spaced capitals, brand claims and a coloured size band.
+ */
 export function paintLabel(
   f: Flavour,
   logo: HTMLImageElement | null,
   fonts: { display: string; sans: string },
+  fruit: HTMLImageElement | null,
 ): HTMLCanvasElement {
   const W = LABEL_W;
   const H = LABEL_H;
   const [c, ctx] = mk(W, H);
   ctx.clearRect(0, 0, W, H);
-  ctx.strokeStyle = f.ink;
   ctx.fillStyle = f.ink;
+  ctx.strokeStyle = f.ink;
+  const right = 455; // centre of the right-hand column
 
-  // panel outline
-  ctx.lineWidth = 3;
-  ctx.globalAlpha = 0.85;
-  ctx.beginPath();
-  ctx.roundRect(46, 36, W - 92, H - 72, 30);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-
-  // logo
-  if (logo) {
-    const lw = 330;
-    const lh = (logo.height / logo.width) * lw;
-    ctx.drawImage(tint(logo, lw, lh, f.ink), (W - lw) / 2, 92, lw, lh);
-  }
-
+  // vertical "yogurt", reading bottom → top, fitted to the label height
+  ctx.save();
+  ctx.translate(178, 470);
+  ctx.rotate(-Math.PI / 2);
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-
-  ctx.font = `600 22px ${fonts.sans}`;
-  ctx.letterSpacing = "6px";
-  ctx.fillText(`${f.kind.toUpperCase()} · ${f.volume.toUpperCase()}`, W / 2, 300);
+  let size = 190;
+  ctx.font = `900 ${size}px ${fonts.display}`;
+  while (ctx.measureText("yogurt").width > 760 && size > 100) {
+    size -= 4;
+    ctx.font = `900 ${size}px ${fonts.display}`;
+  }
+  ctx.fillText("yogurt", 0, 0);
+  // "DRINK" set beside it
+  ctx.font = `500 50px ${fonts.sans}`;
+  ctx.letterSpacing = "14px";
+  ctx.textAlign = "left";
+  ctx.fillText("DRINK", -60, 62);
   ctx.letterSpacing = "0px";
+  ctx.restore();
 
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(W / 2 - 60, 336);
-  ctx.lineTo(W / 2 + 60, 336);
-  ctx.stroke();
+  // logo, top right
+  if (logo) {
+    const lw = 220;
+    const lh = (logo.height / logo.width) * lw;
+    ctx.drawImage(logo, right - lw / 2, 70, lw, lh);
+  }
 
-  ctx.font = `700 62px ${fonts.display}`;
-  ctx.fillText(f.ingredients[0], W / 2, 430);
-  ctx.font = `italic 500 54px ${fonts.display}`;
-  ctx.fillText(`& ${f.ingredients[1].toLowerCase()}`, W / 2, 500);
+  // fruit photo
+  if (fruit) {
+    const box = 250;
+    const k = Math.min(box / fruit.width, box / fruit.height);
+    const fw = fruit.width * k;
+    const fh = fruit.height * k;
+    ctx.drawImage(fruit, right - fw / 2, 470 - fh / 2, fw, fh);
+  }
 
-  illustration(ctx, f, W / 2 - 50, 740, 120);
+  // flavour name in spaced capitals + coloured underline
+  ctx.textAlign = "center";
+  let nameSize = 36;
+  ctx.letterSpacing = "4px";
+  ctx.font = `700 ${nameSize}px ${fonts.sans}`;
+  while (ctx.measureText(f.name.toUpperCase()).width > 280 && nameSize > 22) {
+    nameSize -= 1;
+    ctx.font = `700 ${nameSize}px ${fonts.sans}`;
+  }
+  ctx.fillText(f.name.toUpperCase(), right, 652);
+  ctx.letterSpacing = "0px";
+  ctx.fillStyle = f.band;
+  ctx.fillRect(right - 120, 668, 240, 5);
 
-  ctx.font = `600 18px ${fonts.sans}`;
-  ctx.letterSpacing = "5px";
-  ctx.fillText(f.name.toUpperCase(), W / 2, H - 82);
+  // brand claims (from zayithyogurt.com)
+  ctx.fillStyle = f.ink;
+  ctx.globalAlpha = 0.75;
+  ctx.font = `600 15px ${fonts.sans}`;
+  ctx.letterSpacing = "3px";
+  ["REAL DAIRY", "NO ARTIFICIAL FLAVOURS", "MADE FRESH IN LAGOS"].forEach((t, i) =>
+    ctx.fillText(t, right, 712 + i * 24),
+  );
+  ctx.letterSpacing = "0px";
+  ctx.globalAlpha = 1;
+
+  // coloured size band
+  const bandY = H - 172;
+  ctx.fillStyle = f.band;
+  ctx.fillRect(40, bandY, W - 80, 92);
+  ctx.fillStyle = isLight(f.band) ? f.ink : "#ffffff";
+  ctx.textAlign = "left";
+  ctx.font = `800 36px ${fonts.sans}`;
+  ctx.letterSpacing = "6px";
+  ctx.fillText(f.volume.toUpperCase(), 76, bandY + 60);
   ctx.letterSpacing = "0px";
   return c;
 }
@@ -230,7 +154,7 @@ export function paintShadow(S = 256): HTMLCanvasElement {
   return c;
 }
 
-/** Fleck texture for the smoothie (pineapple bits). */
+/** Fleck texture for drinks with seeds / vanilla bean. */
 export function paintSpeckle(S = 256): HTMLCanvasElement {
   const [c, ctx] = mk(S);
   ctx.fillStyle = "#ffffff";
@@ -302,7 +226,7 @@ export function paintCarton(
     const lw = Math.min((logo.width / logo.height) * lh, W * 0.7);
     const h2 = (logo.height / logo.width) * lw;
     ctx.globalAlpha = 0.88;
-    ctx.drawImage(tint(logo, lw, h2, "#3e1550"), (W - lw) / 2, (H - h2) / 2, lw, h2);
+    ctx.drawImage(tint(logo, lw, h2, "#2f4a17"), (W - lw) / 2, (H - h2) / 2, lw, h2);
     ctx.globalAlpha = 1;
   }
   return c;
